@@ -309,9 +309,9 @@ $tt_vehiculos = [
 
 				<!-- Cotizar | Vehículo | Seleccionados -->
 				<div class="col-12 col-sm-4 campo">
-					<label for="cotizar">Cotizar: <span class="obligatorio">*</span></label>
+					<label for="cotizar">Servicio <span class="obligatorio">*</span></label>
 					<select id="cotizar" class="form-select">
-						<option value="">Selecciona el servicio</option>
+						<option value="">Selecciona el tipo servicio</option>
 						<?php foreach ($tt_servicios as $tt_servicio): ?>
 							<option value="<?= esc_attr($tt_servicio); ?>"><?= esc_html($tt_servicio); ?></option>
 						<?php endforeach; ?>
@@ -320,7 +320,7 @@ $tt_vehiculos = [
 				<div class="col-12 col-sm-4 campo">
 					<span class="campo-etiqueta">Vehículo</span>
 					<div class="dropdown">
-						<button type="button" id="vehiculoBoton" class="form-select vehiculo-toggle text-start" aria-haspopup="true" aria-expanded="false">Selecciona vehículo</button>
+						<button type="button" id="vehiculoBoton" class="form-select vehiculo-toggle text-start" aria-haspopup="true" aria-expanded="false">Selecciona el tipo de vehículo</button>
 						<div class="dropdown-menu vehiculo-menu" id="vehiculoMenu">
 							<?php foreach ($tt_vehiculos as $tt_vehiculo): ?>
 								<label class="vehiculo-item">
@@ -353,8 +353,8 @@ $tt_vehiculos = [
 
 				<!-- Ruta / Itinerario | Salida + Retorno -->
 				<div class="col-12 col-sm-8 campo">
-					<label for="ruta">Ruta / Itinerario: <span class="obligatorio">*</span></label>
-					<textarea id="ruta" class="form-control" rows="5" placeholder="Itinerario"></textarea>
+					<label for="ruta">Ruta / Itinerario <span class="obligatorio">*</span></label>
+					<textarea id="ruta" class="form-control" rows="5" placeholder="Aeropuerto Jorge Chávez - Miraflores"></textarea>
 				</div>
 				<div class="col-12 col-sm-4">
 					<div class="campo">
@@ -375,14 +375,14 @@ $tt_vehiculos = [
 
 				<!-- Cliente -->
 				<div class="col-12 campo">
-					<label for="cliente">Cliente: <span class="obligatorio">*</span></label>
+					<label for="cliente">Cliente <span class="obligatorio">*</span></label>
 					<input type="text" id="cliente" class="form-control" placeholder="Nombre o empresa" autocomplete="off">
 				</div>
 
 				<!-- Celular | Correo electrónico -->
 				<div class="col-12 col-sm-6 campo">
 					<label for="celular">Celular / WhatsApp <span class="obligatorio">*</span></label>
-					<input type="text" id="celular" class="form-control" inputmode="tel" autocomplete="off" placeholder="(+51) 987 654 321">
+					<input type="text" id="celular" class="form-control" inputmode="tel" autocomplete="off" placeholder="(+51) 999 888 777">
 				</div>
 				<div class="col-12 col-sm-6 campo">
 					<label for="correo">Correo Electrónico</label>
@@ -392,7 +392,7 @@ $tt_vehiculos = [
 				<!-- Aviso de datos + Enviar (alineados a la tercera columna) -->
 				<div class="col-12 col-sm-8 d-none d-sm-block"></div>
 				<div class="col-12 col-sm-4 campo">
-					<p class="aviso-datos">Al enviar aceptas el uso de tus datos únicamente para enviarte la cotización.</p>
+					<p class="text-center aviso-datos">Al enviar aceptas el uso de tus datos únicamente para enviarte la cotización.</p>
 					<button type="button" id="btnEnviar" class="btn-enviar btn-block">Enviar</button>
 					<div class="msg-estado" id="msgEstado"></div>
 				</div>
@@ -595,7 +595,7 @@ $tt_vehiculos = [
 
 		// Texto del botón: cuántos vehículos van marcados
 		vehiculoBoton.textContent = elegidos.length === 0
-			? 'Selecciona vehículo'
+			? 'Selecciona el tipo de vehículo'
 			: elegidos.length + (elegidos.length === 1 ? ' vehículo' : ' vehículos');
 
 		// La etiqueta "Seleccionados" aparece recién con la primera selección
