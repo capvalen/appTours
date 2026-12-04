@@ -60,8 +60,8 @@ $tt_servicios = [
 $tt_vehiculos = [
 	'Auto (4 pasajeros)',
 	'4X4 (4 pasajeros)',
-	'Microvan (4 pasajeros)',
 	'4X4 (6 pasajeros)',
+	'Microvan (6 pasajeros)',
 	'Microvan (7 pasajeros)',
 	'Minivan (10 pasajeros)',
 	'Minivan (11 pasajeros)',
@@ -95,8 +95,8 @@ $tt_vehiculos = [
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
 
 <style>
-	/* Título y descripción de la página */
-	.tt-cabecera { padding-bottom: 16px; }
+	/* Título y descripción de la página (centrados) */
+	.tt-cabecera { padding-bottom: 16px; text-align: center; }
 	.tt-titulo {
 		font-size: 1.75rem;
 		font-weight: 700;
@@ -299,6 +299,8 @@ $tt_vehiculos = [
 	<h1 class="tt-titulo">Transporte Turístico en Perú</h1>
 	<p class="tt-descripcion">En <strong>Grupo Euro Andino</strong>, transformamos tu manera de viajar. Ofrecemos el más exclusivo, puntual y seguro servicio de <strong>transporte turístico en Perú</strong>, diseñado para agencias de viajes, delegaciones corporativas, grupos de amigos y familias que exigen los más altos estándares de calidad.</p>
 	<p class="tt-descripcion">Ya sea que necesites traslados desde el aeropuerto, recorridos por la ciudad o excursiones a los destinos más emblemáticos del país, nuestra flota moderna garantiza que cada kilómetro de tu ruta sea una experiencia inolvidable.</p>
+	<h2 class="tt-titulo">Solicita tu Cotización</h2>
+	<p class="tt-descripcion">Respuesta rápida por WhatsApp o correo con tarifa según ruta, vehículo y fechas.</p>
 </div>
 
 <div class="container" id="cotizacionApp">
