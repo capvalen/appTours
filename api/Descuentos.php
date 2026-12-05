@@ -1,5 +1,6 @@
 <?php
 include ("conectkarl.php");
+include_once ("funcionesDescuento.php");
 $_POST = json_decode(file_get_contents('php://input'),true);
 
 switch($_POST['pedir']){
@@ -12,6 +13,22 @@ switch($_POST['pedir']){
 	case 'adjuntarFoto': adjuntarFoto($db); break;
 	case 'actualizarPromocion': actualizarPromocion($db); break;
 	case 'cambiarVisible': cambiarVisible($db); break;
+	case 'verificarTour': verificarTour($db); break;
+}
+
+/* Recibe id_tour y responde si el tour tiene promoción vigente y cuál:
+   primero busca descuento individual, si no hay, promoción por alcance. */
+function verificarTour($db){
+	$id_tour = (int)($_POST['id_tour'] ?? 0);
+	$sql = $db->prepare("SELECT id, pais, tipo, contenido FROM `tours` WHERE id = ? AND activo = 1 LIMIT 1;");
+	$sql->execute([$id_tour]);
+	$tour = $sql->fetch(PDO::FETCH_ASSOC);
+	if(!$tour){
+		echo json_encode(['tiene' => false, 'descuento' => null]);
+		return;
+	}
+	$descuento = obtenerDescuentoTour($db, $tour);
+	echo json_encode(['tiene' => !empty($descuento), 'descuento' => $descuento]);
 }
 
 function cambiarVisible($db){
