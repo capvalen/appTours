@@ -239,9 +239,10 @@ else include '/api'; */
 								</div>
 								<div class="col-5">
 									<p class="mb-0 text-success" v-if="descuentoUmbral">{{descuentoUmbral.tipo=='umbral_porcentaje' ? Math.round(descuentoUmbral.valor)+'%' : 'S/ '+formatearMonto(descuentoUmbral.valor)}}</p>
-									<p class="mb-0 text-success" v-else>{{descuento.tipo_descuento=='monto' ? 'S/ ' : ''}}<span class="d-none" v-if="descuento.tipo_descuento!='combo'">-</span>{{descuento.tipo_descuento=='monto' ? formatearMonto(descuento.valor_descuento) : descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '%':''}}</p>
+									<p class="mb-0 text-success" v-else>{{descuento.tipo_descuento=='monto' ? 'S/ ' : ''}}<span class="d-none" v-if="descuento.tipo_descuento!='combo'">-</span>{{descuento.tipo_descuento=='monto' ? formatearMonto(descuento.valor_descuento) : descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '% Off':''}}</p>
 								</div>
 							</div>
+							<br/>
 							<div class="row" v-if="descuentoUmbral">
 								<div class="col-12">
 									<small class="d-block text-success" style="font-size:.7rem">{{descuentoTexto}}</small>

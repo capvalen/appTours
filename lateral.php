@@ -22,6 +22,8 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		.toast-container{z-index: 1046;}
 		tr{cursor: pointer;}
 		p{margin-bottom: 0;}
+		#btnToggleTextoDescuento .icono-acordeon{transition: transform .2s ease;}
+		#btnToggleTextoDescuento[aria-expanded="true"] .icono-acordeon{transform: rotate(180deg);}
 	</style>
 	<?php include "nav.php";?>
 
@@ -161,23 +163,28 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				<div class="row g-4 mb-1">
 					<div class="col-12">
 						<div class="card">
-							<div class="card-body p-4">
-								<label for="textoDescuento" class="form-label">
-									<i class="icofont-file-text me-1"></i>Texto de descuento
-								</label>
-								<div class="alert alert-info py-2 px-3 mb-2">
-									<small><i class="icofont-info-circle me-1"></i>Use las variables <code>{fecha_inicio}</code> y <code>{fecha_fin}</code> para asignar las fechas automáticamente.</small>
+							<button class="btn w-100 d-flex justify-content-between align-items-center p-3 border-0 bg-white" type="button" id="btnToggleTextoDescuento" data-bs-toggle="collapse" data-bs-target="#panelTextoDescuento" aria-expanded="false" aria-controls="panelTextoDescuento">
+								<span class="fw-semibold">
+									<i class="icofont-file-text me-1"></i>Términos y condiciones de la promoción
+								</span>
+								<i class="icofont-rounded-down icono-acordeon"></i>
+							</button>
+							<div class="collapse" id="panelTextoDescuento">
+								<div class="card-body p-4 pt-0">
+									<div class="alert alert-info py-2 px-3 mb-2">
+										<small><i class="icofont-info-circle me-1"></i>Use las variables <code>{fecha_inicio}</code> y <code>{fecha_fin}</code> para asignar las fechas automáticamente.</small>
+									</div>
+									<textarea class="form-control" id="textoDescuento" rows="3" placeholder="Texto que se mostrará en los descuentos..."></textarea>
+									<div class="d-flex align-items-center gap-2 mt-2 d-none" id="accionesTextoDescuento">
+										<button class="btn btn-success" type="button" id="btnGuardarTextoDescuento" title="Guardar cambios" onclick="guardarTextoDescuento()">
+											<i class="icofont-check-circled"></i>
+										</button>
+										<button class="btn btn-danger" type="button" id="btnDescartarTextoDescuento" title="Descartar cambios" onclick="cancelarTextoDescuento()">
+											<i class="icofont-close-circled"></i>
+										</button>
+									</div>
+									<small id="msgTextoDescuento" class="d-block mt-1"></small>
 								</div>
-								<textarea class="form-control" id="textoDescuento" rows="2" placeholder="Texto que se mostrará en los descuentos..."></textarea>
-								<div class="d-flex align-items-center gap-2 mt-2 d-none" id="accionesTextoDescuento">
-									<button class="btn btn-success" type="button" id="btnGuardarTextoDescuento" title="Guardar cambios" onclick="guardarTextoDescuento()">
-										<i class="icofont-check-circled"></i>
-									</button>
-									<button class="btn btn-danger" type="button" id="btnDescartarTextoDescuento" title="Descartar cambios" onclick="cancelarTextoDescuento()">
-										<i class="icofont-close-circled"></i>
-									</button>
-								</div>
-								<small id="msgTextoDescuento" class="d-block mt-1"></small>
 							</div>
 						</div>
 					</div>
@@ -273,12 +280,12 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 										<label for="alcanceDescuento" class="form-label">
 											<i class="bi bi-geo-alt me-1"></i>Alcance
 										</label><select class="form-select" id="alcanceDescuento" required>
-												<option value="individual" selected>Promociones individuales por producto específico</option>
+												<option value="individual" selected>Producto específico</option>
 												<option value="pais">País (Perú)</option>
 												<option value="departamento">Departamento</option>
 												<option value="ciudad">Ciudad</option>
-												<option value="tours">Solo Tours por Tours</option>
-												<option value="paquetes">Solo Paquetes por Paquetes Turísticos</option>
+												<option value="tours">Tours</option>
+												<option value="paquetes">Paquetes Turísticos</option>
 											</select>
 										<div class="invalid-feedback">Selecciona un alcance.</div>
 									</div>

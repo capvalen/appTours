@@ -1,38 +1,170 @@
 <?php
 /**
- * Template: /transporte-turistico-desde-peru (vista=transporte-turistico)
- *
  * Formulario de COTIZACIÓN (una sola columna de filas 3 / 2 campos) para
  * transporte / servicios turísticos.
- * Arriba del formulario se muestran el título y la descripción de la página
- * (los mismos textos se usan como meta título / meta descripción).
  * Al pulsar ENVIAR se manda todo a la vez:
  *   - WhatsApp (número según el dominio, igual que Extras/formularioContacto.html)
  *   - Correo a grupoeuroandino@hotmail.com usando wp_mail de WordPress
- *     (el handler AJAX "enviar_cotizacion" vive en tours-infocat-plugin.php)
+ *     vía admin-ajax.php con action=enviar_cotizacion.
  *
- * OJO: este archivo debe copiarse a la carpeta del TEMA activo
- * (el plugin lo carga con get_theme_file_path('template-transporte-turistico.php')).
+ * Versión SNIPPET: se pega en un snippet PHP (WPCode / Code Snippets) SIN la
+ * etiqueta de apertura <?php y se muestra en la página con el shortcode
+ * [transporte_turistico] (widget "Shortcode" de Elementor).
+ *
+ * El handler AJAX "enviar_cotizacion" vive aquí abajo para que el snippet sea
+ * autónomo aunque tours-infocat-plugin.php esté desactivado; si el plugin ya
+ * lo registró, este bloque no se duplica (has_action).
+ *
+ * Configura el snippet para ejecutarse en toda carga ("run everywhere") para
+ * que admin-ajax.php encuentre el handler; el formulario solo se pinta donde
+ * se usa el shortcode.
+ *
+ * El título y la meta descripción de la página se configuran en la propia
+ * página de WordPress (los filtros wpseo no aplican dentro del contenido).
  */
 
-// Metas de la página (patrón wpseo de template-paquetes.php)
-$tt_titulo = 'Transporte Turístico en Perú';
-$tt_descripcion = 'En Grupo Euro Andino, transformamos tu manera de viajar. Ofrecemos el más exclusivo, puntual y seguro servicio de transporte turístico en Perú, diseñado para agencias de viajes, delegaciones corporativas, grupos de amigos y familias que exigen los más altos estándares de calidad.';
+// ===== Handler AJAX: envía la cotización por correo (wp_mail) =====
+if (!has_action('wp_ajax_enviar_cotizacion')) {
 
-add_filter('wpseo_title', function ($title) use ($tt_titulo) {
-	return $tt_titulo . ' - Grupo Euro Andino';
-});
-add_filter('wpseo_metadesc', function ($desc) use ($tt_descripcion) {
-	return $tt_descripcion;
-});
-add_filter('wpseo_opengraph_title', function ($title) use ($tt_titulo) {
-	return $tt_titulo . ' - Grupo Euro Andino';
-});
-add_filter('wpseo_opengraph_desc', function ($desc) use ($tt_descripcion) {
-	return $tt_descripcion;
-});
+	add_action('wp_ajax_enviar_cotizacion', 'cotizacion_transporte');
+	add_action('wp_ajax_nopriv_enviar_cotizacion', 'cotizacion_transporte');
 
-get_header();
+	function cotizacion_transporte() {
+
+		// 1. Recoger y limpiar datos
+		$cotizar   = sanitize_text_field($_POST['cotizar'] ?? '');
+		$vehiculos = sanitize_text_field($_POST['vehiculos'] ?? '');
+		$pasajeros = intval($_POST['pasajeros'] ?? 0);
+		$dias      = intval($_POST['dias'] ?? 0);
+		$fecha     = sanitize_text_field($_POST['fecha'] ?? '');
+		$ruta      = sanitize_textarea_field($_POST['ruta'] ?? '');
+		$observaciones = sanitize_textarea_field($_POST['observaciones'] ?? '');
+		$cliente   = sanitize_text_field($_POST['cliente'] ?? '');
+		$salida    = sanitize_text_field($_POST['salida'] ?? '');
+		$retorno   = sanitize_text_field($_POST['retorno'] ?? '');
+		$celular   = sanitize_text_field($_POST['celular'] ?? '');
+		$correo    = sanitize_email($_POST['correo'] ?? '');
+		$pagina    = sanitize_text_field($_POST['pagina'] ?? '');
+		$url       = esc_url_raw($_POST['url'] ?? '');
+
+		// 2. Marca del sitio: se extrae de $url todo lo que va ANTES de ".com"
+		//    Ej: https://www.tourshuancayo.com/transporte-turistico -> "Tourshuancayo"
+		$host = wp_parse_url($url, PHP_URL_HOST);
+		$host = $host ? preg_replace('/^www\./i', '', $host) : '';
+
+		if ($host !== '') {
+			$pos   = stripos($host, '.com');
+			$marca = $pos !== false ? substr($host, 0, $pos) : explode('.', $host)[0];
+			$marca = ucfirst($marca);
+		} else {
+			$marca = '';
+		}
+
+		// Paleta en tonos azules
+		$azul       = '#0d6efd';
+		$azulFuerte = '#0a4bb5';
+		$azulClaro  = '#dbe9ff';
+
+		// Fila "Label: valor" para la tabla del correo
+		$fila = function ($label, $valor) {
+			if ($valor === '' || $valor === null) return '';
+
+			return '<tr>' .
+				'<td style="padding:6px 0;font-size:14px;font-weight:bold;color:#2b2b2b;vertical-align:top;">' . esc_html($label) . ':</td>' .
+				'<td style="padding:6px 0;font-size:14px;text-align:right;vertical-align:top;word-break:break-word;">' .
+					'<span style="color:#5a5a5a;">' . nl2br(esc_html($valor)) . '</span>' .
+				'</td>' .
+			'</tr>';
+		};
+
+		// Enlace de la página
+		$filaUrl = '';
+		if ($url !== '') {
+			$filaUrl = '<tr>' .
+				'<td style="padding:6px 0;font-size:14px;font-weight:bold;color:#2b2b2b;vertical-align:top;">Url:</td>' .
+				'<td style="padding:6px 0;font-size:13px;text-align:right;vertical-align:top;word-break:break-all;">' .
+					'<a href="' . esc_url($url) . '" style="color:' . $azul . ';text-decoration:none;">' . esc_html($url) . '</a>' .
+				'</td>' .
+			'</tr>';
+		}
+
+		// 3. Correo
+		$destinatario = 'grupoeuroandino@hotmail.com';
+		$asunto = 'Nueva cotización de Transporte: ' . ($cotizar !== '' ? $cotizar : 'transporte') . ' - ' . ($cliente !== '' ? $cliente : 'sin nombre');
+
+		$cuerpo = '<!DOCTYPE html>' .
+		'<html lang="es"><head><meta charset="UTF-8"><title>Nueva Cotización</title></head>' .
+		'<body style="margin:0;padding:0;background:#f2f2f2;">' .
+			'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2f2;padding:28px 12px;">' .
+				'<tr><td align="center">' .
+
+					'<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" ' .
+						'style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;border:1px solid #e6e6e6;font-family:Arial,Helvetica,sans-serif;overflow:hidden;">' .
+
+						// Cabecera
+						'<tr><td style="background:' . $azul . ';padding:24px;text-align:center;">' .
+							'<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:' . $azulClaro . ';font-weight:bold;">Transporte Turístico</div>' .
+							'<div style="font-size:20px;font-weight:bold;color:#ffffff;padding-top:6px;">Nueva Cotización solicitada</div>' .
+						'</td></tr>' .
+
+						// Cuerpo
+						'<tr><td style="padding:22px 26px 6px;">' .
+							'<p style="margin:0 0 14px;font-size:14px;color:#6f6f6f;line-height:1.5;">Se ha recibido una nueva solicitud de cotización con estos datos:</p>' .
+
+							'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' .
+								$fila('Servicio', $cotizar) .
+								$fila('Vehículos', $vehiculos) .
+								$fila('N° de pasajeros', $pasajeros) .
+								$fila('Días', $dias) .
+								$fila('Fecha', $fecha) .
+								$fila('Ruta / Itinerario', $ruta) .
+								$fila('Observaciones', $observaciones) .
+								$fila('Cliente', $cliente) .
+								$fila('Salida', $salida) .
+								$fila('Retorno', $retorno) .
+								$fila('Celular / WhatsApp', $celular) .
+								$fila('Correo Electrónico', $correo) .
+								$fila('Página', $pagina) .
+								$filaUrl .
+							'</table>' .
+						'</td></tr>' .
+
+						// Pie con la marca del dominio
+						'<tr><td style="padding:18px 26px 22px;">' .
+							'<div style="border-top:1px solid #ededed;padding-top:14px;text-align:center;font-size:12px;color:#9a9a9a;line-height:1.6;">' .
+								($marca !== ''
+									? '<strong style="color:#4d4d4d;font-size:13px;letter-spacing:1px;text-transform:uppercase;">' . esc_html($marca) . '</strong><br>'
+									: '') .
+								'Cotización enviada desde ' .
+								'<a href="' . esc_url($url) . '" style="color:' . $azulFuerte . ';text-decoration:none;">' . esc_html($host !== '' ? $host : $url) . '</a>' .
+							'</div>' .
+						'</td></tr>' .
+
+					'</table>' .
+
+				'</td></tr>' .
+			'</table>' .
+		'</body></html>';
+
+		// 4. Cabeceras (HTML). Si dejaron un celular, se agrega como Reply-To simple
+		$headers = array('Content-Type: text/html; charset=UTF-8');
+
+		// Capturar errores de PHPMailer en el log
+		add_action('wp_mail_failed', function ($error) {
+			error_log('Error de wp_mail (cotización): ' . $error->get_error_message());
+		});
+
+		// 5. Enviar
+		$enviado = wp_mail($destinatario, $asunto, $cuerpo, $headers);
+
+		echo $enviado ? 'exito' : 'error';
+
+		wp_die(); // Obligatorio en AJAX de WordPress
+	}
+}
+
+// ===== Formulario como shortcode: [transporte_turistico] =====
+function transporte_turistico_formulario() {
 
 // Opciones del select "Cotizar:"
 $tt_servicios = [
@@ -87,6 +219,8 @@ $tt_vehiculos = [
 	'Minibus (33 pasajeros)',
 	'Bus (34 de pasajeros a más)',
 ];
+
+ob_start();
 ?>
 
 <!-- CSS: solo Bootstrap (ya no se carga headers.php con los estilos de toda la app) -->
@@ -296,9 +430,6 @@ $tt_vehiculos = [
 
 <!-- Título y descripción de la página -->
 <div class="container tt-cabecera">
-	<h1 class="tt-titulo">Transporte Turístico en Perú</h1>
-	<p class="tt-descripcion">En <strong>Grupo Euro Andino</strong>, transformamos tu manera de viajar. Ofrecemos el más exclusivo, puntual y seguro servicio de <strong>transporte turístico en Perú</strong>, diseñado para agencias de viajes, delegaciones corporativas, grupos de amigos y familias que exigen los más altos estándares de calidad.</p>
-	<p class="tt-descripcion">Ya sea que necesites traslados desde el aeropuerto, recorridos por la ciudad o excursiones a los destinos más emblemáticos del país, nuestra flota moderna garantiza que cada kilómetro de tu ruta sea una experiencia inolvidable.</p>
 	<h2 class="tt-titulo">Solicita tu Cotización</h2>
 	<p class="tt-descripcion">Respuesta rápida por WhatsApp o correo con tarifa según ruta, vehículo y fechas.</p>
 </div>
@@ -356,7 +487,7 @@ $tt_vehiculos = [
 				<!-- Ruta / Itinerario | Salida + Retorno -->
 				<div class="col-12 col-sm-8 campo">
 					<label for="ruta">Ruta / Itinerario <span class="obligatorio">*</span></label>
-					<textarea id="ruta" class="form-control" rows="5" placeholder="Aeropuerto Jorge Chávez - Miraflores"></textarea>
+					<textarea id="ruta" class="form-control" rows="4" placeholder="Aeropuerto Jorge Chávez - Miraflores"></textarea>
 				</div>
 				<div class="col-12 col-sm-4">
 					<div class="campo">
@@ -419,8 +550,6 @@ $tt_vehiculos = [
 	</div>
 </div>
 
-<?php get_footer(); ?>
-
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 
 <script>
@@ -440,7 +569,7 @@ $tt_vehiculos = [
 	const DOMINIO = window.location.hostname.toLowerCase().replace(/^www\./, '');
 	const celularWhatsApp = PREFIJO_PAIS + (CELULAR_POR_DOMINIO[DOMINIO] || CELULAR_POR_DEFECTO);
 
-	// Endpoint AJAX de WordPress (wp_mail se dispara en tours-infocat-plugin.php)
+	// Endpoint AJAX de WordPress (wp_mail se dispara en el handler enviar_cotizacion)
 	const AJAX_URL = <?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>;
 	const DESTINO_CORREO = <?php echo wp_json_encode('grupoeuroandino@hotmail.com'); ?>;
 
@@ -753,3 +882,7 @@ $tt_vehiculos = [
 	});
 })();
 </script>
+<?php
+return ob_get_clean();
+}
+add_shortcode('transporte_turistico', 'transporte_turistico_formulario');

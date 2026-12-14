@@ -528,7 +528,7 @@ else
 						<div class="alerta-descuento text-center my-2">
 							<img :src="imagenDescuento" alt="img descuento" style="max-height: 60px; width: auto;" >
 							<p class="mb-0"><strong>¡Descuento disponible!</strong></p>
-							<span :class="{ 'text-capitalize': !esDescuentoUmbral }">{{descuentoActivoTexto}}</span>
+							<span>{{descuentoActivoTexto}}</span>
 						</div>
 					</div>
 				</div>
@@ -1487,7 +1487,7 @@ else
 					}
 
 					if (tipo === 'porcentaje') {
-						return `${nombre} ${Math.round(valorNum)}% off`;
+						return `${nombre} ${Math.round(valorNum)}% Off`;
 					}
 
 					return '';

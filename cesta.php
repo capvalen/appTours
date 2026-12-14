@@ -91,10 +91,16 @@
 
 		<h2 class="fs-2">Carrito de compras</h2>
 
-		<div v-if="carritos.length==0" class="text-center py-5">
-			<i class="icofont-shopping-cart" style="font-size:3rem; color:#adb5bd;"></i>
-			<p class="mt-2 mb-0">No tiene productos en su carrito</p>
+		<div v-if="cargando" class="text-center py-5">
+			<div class="spinner-border text-primary" role="status">
+				<span class="visually-hidden">Cargando...</span>
+			</div>
+			<p class="mt-2 mb-0">Cargando datos</p>
+		</div>
 
+		<div v-else-if="resultados.length==0" class="text-center py-5">
+			<i class="icofont-shopping-cart" style="font-size:3rem; color:#adb5bd;"></i>
+			<p class="mt-2 mb-0">No existen tours</p>
 		</div>
 
 		<div v-else>
@@ -125,14 +131,13 @@
 								<small v-if="carrito.hora">{{formatoHora(carrito.hora)}}</small>
 							</td>
 							<td>
-								<p>{{carrito.cantAdultos}} adultos</p>
-								<p v-if="Number(carrito.cantKids) > 0">{{carrito.cantKids}} niños</p>
+								<p>{{carrito.cantAdultos}} {{Number(carrito.cantAdultos) === 1 ? 'adulto' : 'adultos'}}</p>
+								<p v-if="Number(carrito.cantKids) > 0">{{carrito.cantKids}} {{Number(carrito.cantKids) === 1 ? 'niño' : 'niños'}}</p>
 							</td>
 							<td>
 								<p>S/ {{monedaNacional(carrito.adultos)}}</p>
 								<p v-if="Number(carrito.cantKids) > 0">S/ {{monedaNacional(carrito.menores)}}</p>
-								<br>
-								<p><strong>Total: S/ {{monedaNacional(carrito.total)}}</strong></p>
+								<p><strong>S/ {{monedaNacional(carrito.total)}}</strong></p>
 							</td>
 							<td>
 								<button type="button" class="btn btn-primary btn-sm" @click="irAReservar(carrito.idProducto)">
@@ -175,7 +180,7 @@
 
 				servidor: window.lugarApi, 
 
-				carritos:[], resultados:[]
+				carritos:[], resultados:[], cargando:true
 
 			}
 
@@ -208,6 +213,8 @@
 		methods:{
 
 			async rellenarCarrito(){
+
+				try {
 
 				const resultados = await Promise.all(this.carritos.map(async item => {
 
@@ -270,6 +277,12 @@
 				}));
 
 				this.resultados = resultados;
+
+				} finally {
+
+					this.cargando = false;
+
+				}
 
 			},
 

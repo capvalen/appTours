@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Integración Tours
  * Description: Carga template-viajes.php en /tours/lo-que-sea, template-tour-ciudades.php en /tours-y-paquetes/lo-que-sea, template-paquetes.php en /paquetes-y-tours/lo-que-sea, template-tienda.php en las rutas de tienda y template-transporte-turistico.php en /transporte-turistico-en-peru.
- * Version: 1.3.1
+ * Version: 1.3.2
  * Author: Carlos Pariona
  *
  * Rutas gestionadas:
@@ -59,13 +59,6 @@ add_action('init', function() {
 	add_rewrite_rule(
 		'^(viajes-de-promocion-escolar-en-peru|half-days-en-peru|full-days-en-peru|tours-en-peru|paquetes-turisticos-en-peru|registro-panel|login-panel)/?$',
 		'index.php?vista=$matches[1]',
-		'top'
-	);
-
-	// /transporte-turistico-desde-peru -> index.php?vista=transporte-turistico
-	add_rewrite_rule(
-		'^transporte-turistico-desde-peru/?$',
-		'index.php?vista=transporte-turistico',
 		'top'
 	);
 });
