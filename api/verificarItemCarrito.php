@@ -1,5 +1,6 @@
 <?php 
 include ("conectkarl.php");
+include_once ("funcionesDescuento.php");
 
 $filas = [];
 $entrega = [];
@@ -41,49 +42,20 @@ if( $sql->execute([$_POST['id']])){
 	$total = $adultos + $menores;
 	$url = $contenido['url'];
 
-	// Buscar descuento activo para este tour (individual)
-	$sqlDesc = $db->prepare("SELECT d.id, d.nombre_descuento, d.tipo_descuento, d.valor_descuento, d.fecha_inicio, d.fecha_fin FROM `descuentos` d INNER JOIN `promociones` p ON p.id = d.promocion_id AND p.visible = 1 WHERE d.`id_tour` = ? AND curdate() between d.fecha_inicio and d.fecha_fin AND d.`activo` = 1 AND d.tipo_descuento != 'combo' limit 1;");
-	$sqlDesc->execute([$_POST['id']]);
-	$descuento = $sqlDesc->fetch(PDO::FETCH_ASSOC);
-
-	// Si no hay descuento individual, buscar por alcance (país, departamento, ciudad) o por umbral de compra
-	if (!$descuento) {
-		$sqlScope = $db->prepare("
-			SELECT id, promocion AS nombre_descuento, tipo AS tipo_descuento, valor AS valor_descuento, alcance,
-				inicio AS fecha_inicio, fin AS fecha_fin
-			FROM `promociones` 
-			WHERE activo = 1 AND visible = 1 AND CURDATE() BETWEEN inicio AND fin
-			  AND (
-				(alcance = 'pais' AND pais_id = ?) OR
-				(alcance = 'departamento' AND departamento = ?) OR
-				(alcance = 'ciudad' AND ciudad = ?) OR
-				(alcance = 'tours' AND tipo = 1) OR
-				(alcance = 'paquetes' AND tipo = 2) OR
-				(tipo IN ('umbral_monto', 'umbral_porcentaje'))
-			  )
-			ORDER BY
-				CASE
-					WHEN alcance IN ('ciudad', 'departamento', 'pais') THEN 0
-					WHEN tipo IN ('umbral_monto', 'umbral_porcentaje') THEN 2
-					ELSE 1
-				END,
-				FIELD(alcance, 'ciudad', 'departamento', 'pais'),
-				inicio DESC
-			LIMIT 1
-		");
-		$sqlScope->execute([$tempo['pais'], $contenido['departamento'], $contenido['destino']]);
-		$descuento = $sqlScope->fetch(PDO::FETCH_ASSOC);
-	}
+	// Buscar descuento activo para este tour con las funciones centralizadas:
+	// primero individual (tabla descuentos), si no hay, por alcance
+	// (país, departamento, ciudad, tours, paquetes; incluye tipos umbral_*)
+	$descuento = obtenerDescuentoTour($db, $tempo);
 
 	// Solo si hay descuento se adjunta el texto de configuraciones (con las fechas reemplazadas)
 	if ($descuento) {
 		$descuento['texto'] = textoDescuento($db, $descuento['fecha_inicio'] ?? '', $descuento['fecha_fin'] ?? '');
 		// Agregar información del tipo de promoción al descuento
-		if ($descuento['alcance'] === 'tours') {
-			$descuento['tipo_promocion'] = 'Solo Tours';
+		if (($descuento['alcance'] ?? '') === 'tours') {
+			$descuento['tipo_promocion'] = 'Tours';
 			$descuento['tipo'] = $descuento['tipo_descuento'] !== 'combo' ? $descuento['tipo_descuento'] : 'combo';
-		} elseif ($descuento['alcance'] === 'paquetes') {
-			$descuento['tipo_promocion'] = 'Solo Paquetes';
+		} elseif (($descuento['alcance'] ?? '') === 'paquetes') {
+			$descuento['tipo_promocion'] = 'Paquetes';
 			$descuento['tipo'] = $descuento['tipo_descuento'] !== 'combo' ? $descuento['tipo_descuento'] : 'combo';
 		} else {
 			$descuento['tipo_promocion'] = '';

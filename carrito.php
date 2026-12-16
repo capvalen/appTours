@@ -242,12 +242,12 @@ else include '/api'; */
 									<p class="mb-0 text-success" v-else>{{descuento.tipo_descuento=='monto' ? 'S/ ' : ''}}<span class="d-none" v-if="descuento.tipo_descuento!='combo'">-</span>{{descuento.tipo_descuento=='monto' ? formatearMonto(descuento.valor_descuento) : descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '% Off':''}}</p>
 								</div>
 							</div>
-							<br/>
 							<div class="row" v-if="descuentoUmbral">
 								<div class="col-12">
 									<small class="d-block text-success" style="font-size:.7rem">{{descuentoTexto}}</small>
 								</div>
 							</div>
+							<br/>
 							<div class="row" v-if="descuento && descuento.texto">
 								<div class="col-12">
 									<small class="d-block text-success" style="font-size:.7rem">{{descuento.texto}}</small>
@@ -527,6 +527,12 @@ else include '/api'; */
 						if (this.descuentoUmbral) {
 							descuentoPedido = this.descuentoUmbral.valor;
 							tipoDescuentoPedido = this.descuentoUmbral.tipo === 'umbral_porcentaje' ? 'porcentaje' : 'monto';
+						} else if ((this.descuento.tipo_descuento ?? '') === 'combo') {
+							// El combo (ej. "2x1") recalcula el total en precioFinalSoles:
+							// se guarda el monto descontado en soles, porque pedidos.descuento
+							// es DECIMAL y no admite el texto "2x1"
+							descuentoPedido = this.aplicarDescuento(parseFloat(this.total)).monto.toFixed(2);
+							tipoDescuentoPedido = 'combo';
 						} else {
 							descuentoPedido = this.descuento.valor_descuento ?? 0;
 							tipoDescuentoPedido = this.descuento.tipo_descuento ?? 'monto';
@@ -622,6 +628,49 @@ else include '/api'; */
 			formatearMonto(valor) {
 				const monto = parseFloat(valor);
 				return Number.isFinite(monto) ? monto.toFixed(2) : '0.00';
+			},
+			// Aplica el descuento vigente a un total en soles. Devuelve el total
+			// final y el monto descontado (para guardar el pedido). El combo
+			// (ej. "2x1") no resta un monto: recalcula el total por grupos de
+			// personas (grupos completos pagan "pagar" plazas, el resto paga completo).
+			aplicarDescuento(total) {
+				let totalFinal = total;
+				let descuentoAplicado = 0;
+				if (this.descuento != null && this.descuentoVigente) {
+					const tipo = (this.descuento.tipo_descuento ?? '').toString().toLowerCase();
+					if (tipo == 'monto') {
+						descuentoAplicado = parseFloat(this.descuento.valor_descuento);
+						totalFinal -= descuentoAplicado;
+					} else if (tipo == 'porcentaje') {
+						descuentoAplicado = (totalFinal * parseFloat(this.descuento.valor_descuento)) / 100;
+						totalFinal -= descuentoAplicado;
+					} else if (tipo == 'umbral_monto') {
+						descuentoAplicado = this.descuentoUmbral.valor;
+						totalFinal -= descuentoAplicado;
+					} else if (tipo == 'umbral_porcentaje') {
+						descuentoAplicado = (totalFinal * this.descuentoUmbral.valor) / 100;
+						totalFinal -= descuentoAplicado;
+					} else if (tipo == 'combo') {
+						const numero_personas = parseInt(this.adultos) + parseInt(this.kids);
+
+						// Parsear "3x2" -> { comprar: 3, pagar: 2 }
+						const [comprar, pagar] = this.descuento.valor_descuento.split('x').map(Number);
+						const n = parseInt(numero_personas) || 1;
+
+						const gruposCompletos = Math.floor(n / comprar);
+						const restantes = n % comprar;
+
+						// Precio por persona (del total original)
+						const precioPorPersona = totalFinal / n;
+
+						// Total a pagar según el combo
+						totalFinal = (gruposCompletos * pagar * precioPorPersona) + (restantes * precioPorPersona);
+
+						// Descuento aplicado
+						descuentoAplicado = (total - totalFinal);
+					}
+				}
+				return { total: totalFinal, monto: descuentoAplicado };
 			}
 		},
 		computed:{
@@ -655,47 +704,7 @@ else include '/api'; */
 				return `Por compras mínimas a ${this.descuentoUmbral.minimo}, obtén ${beneficio}`
 			},
 			precioFinalSoles() {
-				let totalFinal = parseFloat(this.total);
-				let descuentoAplicado = 0;
-				if (this.descuento != null && this.descuentoVigente) {
-					const tipo = (this.descuento.tipo_descuento ?? '').toString().toLowerCase();
-					if (tipo == 'monto') {
-						totalFinal -= parseFloat(this.descuento.valor_descuento);
-						descuentoAplicado = parseFloat(this.descuento.valor_descuento);
-					} else if (tipo == 'porcentaje') {
-						descuentoAplicado = (totalFinal * parseFloat(this.descuento.valor_descuento)) / 100;
-						totalFinal -= descuentoAplicado;
-					} else if (tipo == 'umbral_monto') {
-						totalFinal -= this.descuentoUmbral.valor;
-						descuentoAplicado = this.descuentoUmbral.valor;
-					} else if (tipo == 'umbral_porcentaje') {
-						descuentoAplicado = (totalFinal * this.descuentoUmbral.valor) / 100;
-						totalFinal -= descuentoAplicado;
-					} else if (tipo == 'combo') {
-						let numero_personas = parseInt(this.adultos) + parseInt(this.kids)
-						let totalOriginal = totalFinal
-
-						// Parsear "3x2" -> { comprar: 3, pagar: 2 }
-						const [comprar, pagar] = this.descuento.valor_descuento.split('x').map(Number);
-						const n = parseInt(numero_personas) || 1;
-						
-						// Fórmula: totalFinal = (3n/2) + (n%3)
-						// donde "comprar" es el 3 y "pagar" es el 2
-						const gruposCompletos = Math.floor(n / comprar);
-						const restantes = n % comprar;
-						
-						// Precio por persona (del total original)
-						const precioPorPersona = totalFinal / n;
-						
-						// Total a pagar según el combo
-						totalFinal = (gruposCompletos * pagar * precioPorPersona) + (restantes * precioPorPersona);
-						
-						// Descuento aplicado
-						descuentoAplicado = (totalOriginal - totalFinal);
-					}
-				}
-
-				return totalFinal;
+				return this.aplicarDescuento(parseFloat(this.total)).total;
 			},
 			precioFinalDolares(){
 				let totalFinalDolar = parseFloat(this.totalDolar);

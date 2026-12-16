@@ -45,6 +45,9 @@ function descuentoPorAlcanceTour($db, $tour, $promos = null){
 				'nombre_descuento' => $promo['promocion'],
 				'tipo_descuento' => $promo['tipo'],
 				'valor_descuento' => $promo['valor'],
+				'alcance' => $promo['alcance'],
+				'fecha_inicio' => $promo['inicio'],
+				'fecha_fin' => $promo['fin'],
 				'imagen' => $promo['imagen'] ?? null,
 			];
 		}
