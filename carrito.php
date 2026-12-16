@@ -700,7 +700,7 @@ else include '/api'; */
 				if (!this.descuentoUmbral) return ''
 				const beneficio = this.descuentoUmbral.tipo === 'umbral_porcentaje'
 					? `${Math.round(this.descuentoUmbral.valor)}%`
-					: `S/ ${this.descuentoUmbral.valor.toFixed(2)}`
+					: `S/ ${this.descuentoUmbral.valor}`
 				return `Por compras mínimas de S/ ${this.descuentoUmbral.minimo}, obtén ${beneficio}`
 			},
 			precioFinalSoles() {

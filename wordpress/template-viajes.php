@@ -1465,7 +1465,7 @@ else
 						const minimo = partes[0];
 						const beneficio = tipo === 'umbral_porcentaje'
 							? `${Math.round(parseFloat(partes[1]))}%`
-							: `S/ ${parseFloat(partes[1]).toFixed(2)}`;
+							: `S/ ${parseFloat(partes[1])}`;
 						return `Por compras mínimas de S/ ${minimo}, obtén ${beneficio}`;
 					}
 
