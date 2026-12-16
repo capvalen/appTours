@@ -407,7 +407,7 @@ ob_start();
 	#reservaVuelosApp .btn-enviar:hover { background: #e69500; color: #fff; }
 	#reservaVuelosApp .btn-enviar:disabled { opacity: .6; }
 
-	#reservaVuelosApp .msg-estado { font-size: .85rem; min-height: 18px; margin-top: 8px; text-align: center; }
+	#reservaVuelosApp .msg-estado { font-size: .85rem; margin-top: 8px; text-align: center; }
 	#reservaVuelosApp .msg-estado.ok { color: #10b916; }
 	#reservaVuelosApp .msg-estado.error { color: #e21212; font-weight: 600; }
 
@@ -623,7 +623,7 @@ ob_start();
 				<div class="col-12 col-md-6 campo">
 					<p class="text-center aviso-datos">Al enviar aceptas el uso de tus datos únicamente para enviarte la cotización.</p>
 					<button type="button" id="btnEnviar" class="btn-enviar btn-block">Enviar</button>
-					<div class="msg-estado" id="msgEstado"></div>
+					<div class="msg-estado d-none" id="msgEstado"></div>
 				</div>
 
 			</div>
@@ -740,6 +740,7 @@ ob_start();
 	const marcarError = (campo, si) => campo.classList.toggle('error', !!si);
 	const mensaje = (txt, ok) => {
 		estado.textContent = txt;
+		estado.classList.toggle('d-none', !txt);
 		estado.classList.toggle('ok', !!ok);
 		estado.classList.toggle('error', !ok);
 	};

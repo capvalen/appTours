@@ -123,7 +123,7 @@
 							<td>{{index+1}}</td>
 							<td>
 								<img v-if="carrito.fotos && carrito.fotos.length" :src="'https://grupoeuroandino.com/app/render/images/subidas/'+carrito.fotos[0].nombreRuta" width="100px">
-								<span>{{carrito.nombre}}</span>
+								<a :href="retornarLink(carrito.idProducto)">{{carrito.nombre}}</a>
 							</td>
 							<td>
 								{{carrito.empieza}}

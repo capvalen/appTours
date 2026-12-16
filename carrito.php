@@ -235,7 +235,7 @@ else include '/api'; */
 							</div>
 							<div class="row " id="divDscto" v-if="descuento && descuentoVigente">
 								<div class="col-7">
-									<p class="mb-0 text-success" ><strong> Descuento:</strong> <span class="text-capitalize">{{descuento.nombre_descuento}}</span></p>
+									<p class="mb-0 text-success" ><strong> Descuento:</strong> <span>{{descuento.nombre_descuento}}</span></p>
 								</div>
 								<div class="col-5">
 									<p class="mb-0 text-success" v-if="descuentoUmbral">{{descuentoUmbral.tipo=='umbral_porcentaje' ? Math.round(descuentoUmbral.valor)+'%' : 'S/ '+formatearMonto(descuentoUmbral.valor)}}</p>
@@ -701,7 +701,7 @@ else include '/api'; */
 				const beneficio = this.descuentoUmbral.tipo === 'umbral_porcentaje'
 					? `${Math.round(this.descuentoUmbral.valor)}%`
 					: `S/ ${this.descuentoUmbral.valor.toFixed(2)}`
-				return `Por compras mínimas a ${this.descuentoUmbral.minimo}, obtén ${beneficio}`
+				return `Por compras mínimas de S/ ${this.descuentoUmbral.minimo}, obtén ${beneficio}`
 			},
 			precioFinalSoles() {
 				return this.aplicarDescuento(parseFloat(this.total)).total;

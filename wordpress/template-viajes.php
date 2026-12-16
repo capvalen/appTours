@@ -1466,17 +1466,17 @@ else
 						const beneficio = tipo === 'umbral_porcentaje'
 							? `${Math.round(parseFloat(partes[1]))}%`
 							: `S/ ${parseFloat(partes[1]).toFixed(2)}`;
-						return `Por compras mínimas a ${minimo}, obtén ${beneficio}`;
+						return `Por compras mínimas de S/ ${minimo}, obtén ${beneficio}`;
 					}
 
 					if (!nombre || isNaN(valorNum)) return '';
 
 					// Mostrar tipo de promoción especial (Solo Tours / Solo Paquetes)
 					if (tipoPromocion === 'Solo Tours') {
-						return `Solo Tours: ${nombre}`;
+						return `Tours: ${nombre}`;
 					}
 					if (tipoPromocion === 'Solo Paquetes') {
-						return `Solo Paquetes: ${nombre}`;
+						return `Paquetes: ${nombre}`;
 					}
 
 					if (tipo === 'combo') {
