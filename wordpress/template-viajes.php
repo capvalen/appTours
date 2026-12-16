@@ -523,12 +523,13 @@ else
 
 				</div>
 
-				<div class="row" v-if="descuentoActivoTexto">
+				<div class="row" v-if="descuentoActivoTexto || esDescuentoUmbral">
 					<div class="col-10 mx-auto">
 						<div class="alerta-descuento text-center my-2">
 							<img :src="imagenDescuento" alt="img descuento" style="max-height: 60px; width: auto;" >
 							<p class="mb-0"><strong>¡Descuento disponible!</strong></p>
-							<span>{{descuentoActivoTexto}}</span>
+							<p class="mb-0"><strong>{{ tourActivo.descuento.nombre_descuento }}</strong></p>
+							<span v-if="descuentoActivoTexto">{{descuentoActivoTexto}}</span>
 						</div>
 					</div>
 				</div>
@@ -1457,16 +1458,9 @@ else
 					const valorStr = descuento.valor_descuento;
 					const valorNum = parseFloat(valorStr);
 
-					// Descuento por umbral de compra: valor = [mínimo de compra, valor del descuento]
+					// Descuento por umbral de compra: la caja se muestra, pero sin este texto
 					if (tipo === 'umbral_monto' || tipo === 'umbral_porcentaje') {
-						let partes = [];
-						try { partes = JSON.parse(valorStr); } catch (error) { partes = []; }
-						if (!Array.isArray(partes) || partes.length < 2) return '';
-						const minimo = partes[0];
-						const beneficio = tipo === 'umbral_porcentaje'
-							? `${Math.round(parseFloat(partes[1]))}%`
-							: `S/ ${parseFloat(partes[1])}`;
-						return `Por compras mínimas de S/ ${minimo}, obtén ${beneficio}`;
+						return '';
 					}
 
 					if (!nombre || isNaN(valorNum)) return '';

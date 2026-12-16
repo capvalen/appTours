@@ -233,18 +233,13 @@ else include '/api'; */
 									</p>
 								</div>
 							</div>
-							<div class="row " id="divDscto" v-if="descuento && descuentoVigente">
+							<div class="row " id="divDscto" v-if="descuento && (descuentoVigente || descuentoUmbral)">
 								<div class="col-7">
 									<p class="mb-0 text-success" ><strong> Descuento:</strong> <span>{{descuento.nombre_descuento}}</span></p>
 								</div>
 								<div class="col-5">
 									<p class="mb-0 text-success" v-if="descuentoUmbral">{{descuentoUmbral.tipo=='umbral_porcentaje' ? Math.round(descuentoUmbral.valor)+'%' : 'S/ '+formatearMonto(descuentoUmbral.valor)}}</p>
 									<p class="mb-0 text-success" v-else>{{descuento.tipo_descuento=='monto' ? 'S/ ' : ''}}<span class="d-none" v-if="descuento.tipo_descuento!='combo'">-</span>{{descuento.tipo_descuento=='monto' ? formatearMonto(descuento.valor_descuento) : descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '% Off':''}}</p>
-								</div>
-							</div>
-							<div class="row" v-if="descuentoUmbral">
-								<div class="col-12">
-									<small class="d-block text-success" style="font-size:.7rem">{{descuentoTexto}}</small>
 								</div>
 							</div>
 							<br/>
@@ -695,13 +690,6 @@ else include '/api'; */
 				if (!this.descuento) return false
 				if (this.descuentoUmbral) return parseFloat(this.total) >= this.descuentoUmbral.minimo
 				return true
-			},
-			descuentoTexto() {
-				if (!this.descuentoUmbral) return ''
-				const beneficio = this.descuentoUmbral.tipo === 'umbral_porcentaje'
-					? `${Math.round(this.descuentoUmbral.valor)}%`
-					: `S/ ${this.descuentoUmbral.valor}`
-				return `Por compras mínimas de S/ ${this.descuentoUmbral.minimo}, obtén ${beneficio}`
 			},
 			precioFinalSoles() {
 				return this.aplicarDescuento(parseFloat(this.total)).total;
