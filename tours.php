@@ -128,7 +128,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 									{{vTour.nombre}}
 								</td>
 								<td @click.stop="tourActivo = vTour; idGlobal = todosTours[index].id; ">
-									<span class="text-primary" v-if="esVisible(index)=='1'" data-bs-toggle="offcanvas" href="#offDescuentos" title="Ver descuentos"><i class="icofont-sale-discount"></i></span>
+									<span class="text-primary" v-if="esVisible(index)=='1'" @click.stop="verDescuentos(index)" title="Ver descuentos"><i class="icofont-sale-discount"></i></span>
 								</td>
 								<td @click.stop="abrirLink(index)">
 									<span class="text-primary" v-if="esVisible(index)=='1'" @click.stop="abrirLink(index)" title="Abrir link"><i class="icofont-external-link"></i></span>
@@ -502,9 +502,14 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			<div class="offcanvas-body">
 				<p class="text-muted"><small>Tour seleccionado:</small></p>
 				<h5><i class="icofont-bus"></i> {{tourActivo.nombre}}</h5>
+				<div class="alert alert-success py-2 mt-2" v-if="descuentoAplicado">
+					<p class="mb-0"><i class="icofont-sale-discount"></i> Descuento aplicado a nivel <strong class="text-capitalize">{{descuentoAplicado.alcance || 'individual'}}</strong></p>
+					<p class="mb-0"><small>{{descuentoAplicado.nombre_descuento}} — <strong>{{descuentoAplicado.tipo_descuento=='monto' ? 'S/ ' : ''}}{{descuentoAplicado.valor_descuento}}{{descuentoAplicado.tipo_descuento=='porcentaje' ? ' %' : ''}}</strong> ({{fechaLatam(descuentoAplicado.fecha_inicio)}} - {{fechaLatam(descuentoAplicado.fecha_fin)}})</small></p>
+				</div>
+				<p v-else class="text-muted mt-2 mb-0"><small>Sin descuento aplicado</small></p>
 				<div class="w-100 my-4"><button class="btn btn-outline-secondary" id="btnNuevoDescuento">Nuevo descuento</button></div>
 
-				<p class="mb-2">Listado de descuentos </p>
+				<p class="mb-2">Listado de descuentos individuales </p>
 				<div class="list-group">
 					<div href="#" class="list-group-item list-group-item-action " aria-current="true" v-for="(descuento, index) in todosDescuentos" :key="descuento.id || index">
 						<div class="d-flex w-100 justify-content-between">
@@ -536,6 +541,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							</div>
 							<div class="mb-3">
 								<label class="form-label" for="sltDescuentoPadre">Seleccione descuento disponible:</label>
+								<p class="fst-italic"><small>Solo se mostrarán descuentos de alcance 'tours' o 'individual'</small></p>
 								<select class="form-select" id="sltDescuentoPadre" v-model="nuevoDescuento.id" @change="asignarDescuento(nuevoDescuento.id)">
 									<option v-for="descuento in listaDescuentos" :key="descuento.id" :value="descuento.id">{{descuento.promocion}} — {{descuento.alcance || 'individual'}}</option>
 									<option v-if="listaDescuentos.length==0" value="-1">No hay descuentos registrados</option>
@@ -625,7 +631,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			activarEditar:false, categorias2:[], actividades2:[], queIndice:-1, idDepartamento:-1,
 			dias: [{'id':0,'day':'Domingo'},{'id':1,'day':'Lunes'},{'id':2,'day':'Martes'},{'id':3,'day':'Miércoles'},{'id':4,'day':'Jueves'},{'id':5,'day':'Viernes'},{'id':6,'day':'Sábado'}],
 			nuevoDescuento:{ id_tour: -1, promocion_id:-1, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' },
-			erroresDescuento: '', listaDescuentos:[], listadoCiudades:[], ciudadSeleccionada:null
+			erroresDescuento: '', listaDescuentos:[], listadoCiudades:[], ciudadSeleccionada:null, descuentoAplicado: null
 		}},
 		mounted:function(){
 			document.title = 'Tours Grupo Euroandino';
@@ -717,7 +723,8 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					visible: 1
 				})
 				.then(response=>{
-					this.listaDescuentos = response.data
+					// Solo promociones de alcance 'tours' o 'individual' aplican a este panel
+					this.listaDescuentos = response.data.filter( d => d.alcance == 'tours' || d.alcance == 'individual' )
 				})
 				
 			},
@@ -1073,6 +1080,14 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			abrirLink(index){
 				window.open(`https://grupoeuroandino.com/tours/${this.variosTours[index].url}`, '_blank');
 			},
+			verDescuentos(index){
+				// Fija el tour, pide a funcionesDescuento.php (via Descuentos.php -> descuentosTour)
+				// el descuento aplicado con su id y recién abre el offcanvas
+				this.tourActivo = this.variosTours[index];
+				this.idGlobal = this.todosTours[index].id;
+				this.cargarDescuentosTour();
+				bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('offDescuentos')).show();
+			},
 			crearURL(){
 				// Slug igual al que genera el servidor (api/slug.php):
 				// "link de vacaciones"      -> "link-de-vacaciones"
@@ -1165,11 +1180,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				})
 				.then( respuesta =>{
 					if(respuesta.data && respuesta.data.status == 'ok'){
-						let index = this.todosTours.findIndex( tour => tour.id === this.idGlobal );
-						if(index != -1){
-							if(!this.todosTours[index].descuentos) this.todosTours[index].descuentos = [];
-							this.todosTours[index].descuentos.unshift({...this.nuevoDescuento, id: respuesta.data.id});
-						}
+						this.cargarDescuentosTour();
 						this.nuevoDescuento = { id_tour: this.idGlobal, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' };
 						this.erroresDescuento = '';
 						bootstrap.Modal.getInstance(document.getElementById('modalNuevoDescuento')).hide();
@@ -1181,6 +1192,22 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					console.log( error );
 					this.erroresDescuento = 'No se pudo asignar el descuento';
 				});
+			},
+			cargarDescuentosTour(){
+				// Usa funcionesDescuento.php en el servidor (Descuentos.php -> descuentosTour):
+				// descuento vigente del tour (individual o por alcance) y sus descuentos individuales
+				axios.post(this.servidor + 'Descuentos.php', {
+					pedir:'descuentosTour',
+					id_tour: this.idGlobal
+				})
+				.then( respuesta =>{
+					this.descuentoAplicado = respuesta.data?.aplicado || null;
+					let index = this.todosTours.findIndex( tour => tour.id === this.idGlobal );
+					if(index != -1){
+						this.todosTours[index].descuentos = respuesta.data?.individuales || [];
+					}
+				})
+				.catch( error =>{ console.log( error ) });
 			}
 		},
 		computed: {

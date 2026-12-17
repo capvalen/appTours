@@ -14,6 +14,7 @@ switch($_POST['pedir']){
 	case 'actualizarPromocion': actualizarPromocion($db); break;
 	case 'cambiarVisible': cambiarVisible($db); break;
 	case 'verificarTour': verificarTour($db); break;
+	case 'descuentosTour': descuentosTour($db); break;
 }
 
 /* Recibe id_tour y responde si el tour tiene promoción vigente y cuál:
@@ -29,6 +30,21 @@ function verificarTour($db){
 	}
 	$descuento = obtenerDescuentoTour($db, $tour);
 	echo json_encode(['tiene' => !empty($descuento), 'descuento' => $descuento]);
+}
+
+/* Para el modalNuevoDescuento del panel (tours.php / paquetes.php).
+   Usa funcionesDescuento.php: 'aplicado' es el descuento vigente del tour
+   (individual o por alcance, con obtenerDescuentoTour) e 'individuales' son
+   sus descuentos individuales registrados (listarDescuentosTour). */
+function descuentosTour($db){
+	$id_tour = (int)($_POST['id_tour'] ?? 0);
+	$sql = $db->prepare("SELECT id, pais, tipo, contenido FROM `tours` WHERE id = ? AND activo = 1 LIMIT 1;");
+	$sql->execute([$id_tour]);
+	$tour = $sql->fetch(PDO::FETCH_ASSOC);
+	echo json_encode([
+		'aplicado' => $tour ? obtenerDescuentoTour($db, $tour) : null,
+		'individuales' => listarDescuentosTour($db, $id_tour),
+	]);
 }
 
 function cambiarVisible($db){

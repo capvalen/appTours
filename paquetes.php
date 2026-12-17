@@ -125,7 +125,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 								<td @click="cargarPanel(todosTours[index].id, index)">{{index+1}}</td>
 								<td @click="cargarPanel(todosTours[index].id, index)" class="">{{vTour.nombre}} </td>
 								<td @click.stop="tourActivo = vTour; idGlobal = todosTours[index].id; ">
-									<span class="text-primary" v-if="esVisible(index)=='1'" data-bs-toggle="offcanvas" href="#offDescuentos" title="Ver descuentos"><i class="icofont-sale-discount"></i></span>
+									<span class="text-primary" v-if="esVisible(index)=='1'" @click.stop="verDescuentos(index)" title="Ver descuentos"><i class="icofont-sale-discount"></i></span>
 								</td>
 								<td @click.stop="abrirLink(index)">
 									<span class="text-primary" v-if="esVisible(index)=='1'" @click.stop="abrirLink(index)" title="Abrir link"><i class="icofont-external-link"></i></span>
@@ -486,9 +486,14 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				<div class="offcanvas-body">
 					<p class="text-muted"><small>Paquete seleccionado:</small></p>
 					<h5><svg class="icoMaleta" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="height:20px;width:auto;fill:currentColor;vertical-align:-0.18em;" aria-hidden="true" focusable="false"><path d="M320,153.6H192c-7.074,0-12.8,5.726-12.8,12.8c0,7.074,5.726,12.8,12.8,12.8h128c7.074,0,12.8-5.726,12.8-12.8 C332.8,159.326,327.074,153.6,320,153.6z"/><path d="M358.4,102.4H320V25.6h12.8c7.074,0,12.8-5.726,12.8-12.8c0-7.074-5.726-12.8-12.8-12.8H179.2 c-7.074,0-12.8,5.726-12.8,12.8c0,7.074,5.726,12.8,12.8,12.8H192v76.8h-38.4c-28.279,0-51.2,22.921-51.2,51.2v281.6 c0,28.279,22.921,51.2,51.2,51.2v12.8c0,7.074,5.726,12.8,12.8,12.8c7.074,0,12.8-5.726,12.8-12.8v-12.8h153.6v12.8 c0,7.074,5.726,12.8,12.8,12.8c7.074,0,12.8-5.726,12.8-12.8v-12.8c28.279,0,51.2-22.921,51.2-51.2V153.6 C409.6,125.321,386.68,102.4,358.4,102.4z M217.6,25.6h76.8v76.8h-76.8V25.6z M307.2,460.8H204.8V384 c0-14.114,11.486-25.6,25.6-25.6h51.2c14.114,0,25.6,11.486,25.6,25.6V460.8z M384,435.2c0,14.114-11.486,25.6-25.6,25.6h-25.6 V384c0-28.279-22.921-51.2-51.2-51.2h-51.2c-28.279,0-51.2,22.921-51.2,51.2v76.8h-25.6c-14.114,0-25.6-11.486-25.6-25.6V153.6 c0-14.114,11.486-25.6,25.6-25.6h204.8c14.114,0,25.6,11.486,25.6,25.6V435.2z"/></svg> {{tourActivo.nombre}}</h5>
+					<div class="alert alert-success py-2 mt-2" v-if="descuentoAplicado">
+						<p class="mb-0"><i class="icofont-sale-discount"></i> Descuento aplicado a nivel <strong class="text-capitalize">{{descuentoAplicado.alcance || 'individual'}}</strong></p>
+						<p class="mb-0"><small>{{descuentoAplicado.nombre_descuento}} — <strong>{{descuentoAplicado.tipo_descuento=='monto' ? 'S/ ' : ''}}{{descuentoAplicado.valor_descuento}}{{descuentoAplicado.tipo_descuento=='porcentaje' ? ' %' : ''}}</strong> ({{fechaLatam(descuentoAplicado.fecha_inicio)}} - {{fechaLatam(descuentoAplicado.fecha_fin)}})</small></p>
+					</div>
+					<p v-else class="text-muted mt-2 mb-0"><small>Sin descuento aplicado</small></p>
 					<div class="w-100 my-4"><button class="btn btn-outline-secondary" id="btnNuevoDescuento"> Nuevo descuento</button></div>
 
-					<p class="mb-2">Listado de descuentos </p>
+					<p class="mb-2">Listado de descuentos individuales </p>
 					<div class="list-group">
 						<div href="#" class="list-group-item list-group-item-action " aria-current="true" v-for="(descuento, index) in todosDescuentos">
 							<div class="d-flex w-100 justify-content-between">
@@ -520,6 +525,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							</div>
 							<div class="mb-3">
 								<label class="form-label" for="sltDescuentoPadre">Seleccione descuento disponible:</label>
+								<p class="fst-italic"><small>Solo se mostrarán descuentos de alcance 'paquetes' o 'individual'</small></p>
 								<select class="form-select" id="sltDescuentoPadre" v-model="nuevoDescuento.id" @change="asignarDescuento(nuevoDescuento.id)">
 									<option v-for="descuento in listaDescuentos" :value="descuento.id">{{descuento.promocion}} — {{descuento.alcance || 'individual'}}</option>
 									<option v-if="listaDescuentos.length==0" value="-1">No hay descuentos registrados</option>
@@ -595,7 +601,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			departamentos:['Amazonas', 'Ancash', 'Apurimac', 'Arequipa', 'Ayacucho', 'Cajamarca', 'Cusco', 'Callao', 'Huancavelica','Huánuco', 'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Lima', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Piura', 'Puno','San Martín', 'Tacna', 'Tumbes', 'Ucayali' ],
 			activarEditar:false, categorias2:[], actividades2:[], queIndice:-1, idDepartamento:-1, alojamientos:[],
 			dias: [{'id':0,'day':'Domingo'},{'id':1,'day':'Lunes'},{'id':2,'day':'Martes'},{'id':3,'day':'Miércoles'},{'id':4,'day':'Jueves'},{'id':5,'day':'Viernes'},{'id':6,'day':'Sábado'}],
-			descuentos:[], nuevoDescuento:{ id_tour: -1, promocion_id:-1, id:-1, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' }, erroresDescuento: '', listaDescuentos:[], listadoCiudades:[], ciudadSeleccionada:null
+			descuentos:[], nuevoDescuento:{ id_tour: -1, promocion_id:-1, id:-1, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' }, erroresDescuento: '', listaDescuentos:[], listadoCiudades:[], ciudadSeleccionada:null, descuentoAplicado: null
 			}
 		},
 		mounted:function(){
@@ -695,7 +701,8 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					visible: 1
 				})
 				.then(response=>{
-					this.listaDescuentos = response.data
+					// Solo promociones de alcance 'paquetes' o 'individual' aplican a este panel
+					this.listaDescuentos = response.data.filter( d => d.alcance == 'paquetes' || d.alcance == 'individual' )
 				})
 			},
 			nuevoTourSimple(){
@@ -1053,6 +1060,14 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			abrirDescuentos(index){
 				window.open(`https://grupoeuroandino.com/tours/${this.variosTours[index].url}/descuentos`, '_blank');
 			},
+			verDescuentos(index){
+				// Fija el paquete, pide a funcionesDescuento.php (via Descuentos.php -> descuentosTour)
+				// el descuento aplicado con su id y recién abre el offcanvas
+				this.tourActivo = this.variosTours[index];
+				this.idGlobal = this.todosTours[index].id;
+				this.cargarDescuentosTour();
+				bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('offDescuentos')).show();
+			},
 			crearURL(){
 				// Slug igual al que genera el servidor (api/slug.php):
 				// "link de vacaciones"      -> "link-de-vacaciones"
@@ -1146,11 +1161,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				})
 				.then( respuesta =>{
 					if(respuesta.data && respuesta.data.status == 'ok'){
-						let index = this.todosTours.findIndex( tour => tour.id === this.idGlobal );
-						if(index != -1){
-							if(!this.todosTours[index].descuentos) this.todosTours[index].descuentos = [];
-							this.todosTours[index].descuentos.unshift({...this.nuevoDescuento, id: respuesta.data.id});
-						}
+						this.cargarDescuentosTour();
 						this.nuevoDescuento = { id_tour: this.idGlobal, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' };
 						this.erroresDescuento = '';
 						bootstrap.Modal.getInstance(document.getElementById('modalNuevoDescuento')).hide();
@@ -1162,6 +1173,22 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					console.log( error );
 					this.erroresDescuento = 'No se pudo asignar el descuento';
 				});
+			},
+			cargarDescuentosTour(){
+				// Usa funcionesDescuento.php en el servidor (Descuentos.php -> descuentosTour):
+				// descuento vigente del paquete (individual o por alcance) y sus descuentos individuales
+				axios.post(this.servidor + 'Descuentos.php', {
+					pedir:'descuentosTour',
+					id_tour: this.idGlobal
+				})
+				.then( respuesta =>{
+					this.descuentoAplicado = respuesta.data?.aplicado || null;
+					let index = this.todosTours.findIndex( tour => tour.id === this.idGlobal );
+					if(index != -1){
+						this.todosTours[index].descuentos = respuesta.data?.individuales || [];
+					}
+				})
+				.catch( error =>{ console.log( error ) });
 			}
 		},
 		computed: {
