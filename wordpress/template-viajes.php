@@ -523,13 +523,12 @@ else
 
 				</div>
 
-				<div class="row" v-if="descuentoActivoTexto || esDescuentoUmbral">
+				<div class="row" v-if="tourActivo.descuento">
 					<div class="col-10 mx-auto">
 						<div class="alerta-descuento text-center my-2">
 							<img :src="imagenDescuento" alt="img descuento" style="max-height: 60px; width: auto;" >
 							<p class="mb-0"><strong>¡Descuento disponible!</strong></p>
-							<p class="mb-0"><strong>{{ tourActivo.descuento.nombre_descuento }}</strong></p>
-							<span v-if="descuentoActivoTexto">{{descuentoActivoTexto}}</span>
+							<p class="mb-0"><span>{{ tourActivo.descuento.nombre_descuento }}</span></p>
 						</div>
 					</div>
 				</div>
@@ -1448,44 +1447,6 @@ else
 					if(this.stockDia === null) return false
 					return (parseInt(this.cantAdultos) + parseInt(this.cantKids)) > this.stockDia
 				},
-				descuentoActivoTexto() {
-					if(!this.tourActivo.descuento) return ''
-					const descuento = this.tourActivo.descuento
-
-					const nombre = (descuento.nombre_descuento ?? '').toString().trim();
-					const tipoPromocion = (descuento.tipo_promocion ?? '').toString().trim();
-					const tipo = (descuento.tipo_descuento ?? '').toString().trim().toLowerCase();
-					const valorStr = descuento.valor_descuento;
-					const valorNum = parseFloat(valorStr);
-
-					// Descuento por umbral de compra: la caja se muestra, pero sin este texto
-					if (tipo === 'umbral_monto' || tipo === 'umbral_porcentaje') {
-						return '';
-					}
-
-					if (!nombre || isNaN(valorNum)) return '';
-
-					// Mostrar tipo de promoción especial (Solo Tours / Solo Paquetes)
-					if (tipoPromocion === 'Solo Tours') {
-						return `Tours: ${nombre}`;
-					}
-					if (tipoPromocion === 'Solo Paquetes') {
-						return `Paquetes: ${nombre}`;
-					}
-
-					if (tipo === 'combo') {
-						return `${valorStr} por ${nombre}`;
-					}
-					if (tipo === 'monto') {
-						return `${nombre} S/ ${valorNum.toFixed(2)}`;
-					}
-
-					if (tipo === 'porcentaje') {
-						return `${nombre} ${Math.round(valorNum)}% Off`;
-					}
-
-					return '';
-				},
 				queDuraComp() {
 					try {
 
@@ -1506,12 +1467,8 @@ else
 				},
 				imagenDescuento() {
 					return this.tourActivo.descuento?.imagen || 'https://grupoeuroandino.com/app/render/images/discount.png';
-				},
-				esDescuentoUmbral() {
-					const tipo = (this.tourActivo.descuento?.tipo_descuento ?? '').toString().trim().toLowerCase();
-					return tipo === 'umbral_monto' || tipo === 'umbral_porcentaje';
 				}
-				
+
 
 			},
 

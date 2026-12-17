@@ -238,14 +238,16 @@ else include '/api'; */
 									<p class="mb-0 text-success" ><strong> Descuento:</strong> <span>{{descuento.nombre_descuento}}</span></p>
 								</div>
 								<div class="col-5">
-									<p class="mb-0 text-success" v-if="descuentoUmbral">{{descuentoUmbral.tipo=='umbral_porcentaje' ? Math.round(descuentoUmbral.valor)+'%' : 'S/ '+formatearMonto(descuentoUmbral.valor)}}</p>
-									<p class="mb-0 text-success" v-else>{{descuento.tipo_descuento=='monto' ? 'S/ ' : ''}}<span class="d-none" v-if="descuento.tipo_descuento!='combo'">-</span>{{descuento.tipo_descuento=='monto' ? formatearMonto(descuento.valor_descuento) : descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '% Off':''}}</p>
+									<p class="mb-0 text-success" v-if="descuentoUmbral">{{descuentoUmbral.tipo=='umbral_porcentaje' ? Math.round(descuentoUmbral.valor)+'% Off' : 'S/ '+formatearMonto(descuentoUmbral.valor)}}</p>
+									<p class="mb-0 text-success" v-else-if="descuento.tipo_descuento=='combo'">{{descuento.valor_descuento}}</p>
+									<p class="mb-0 text-success" v-else-if="descuento.tipo_descuento=='porcentaje'">{{Math.round(descuento.valor_descuento)}}% Off</p>
+									<p class="mb-0 text-success" v-else>S/ {{formatearMonto(aplicarDescuento(parseFloat(total)).monto)}}</p>
 								</div>
 							</div>
-							<br/>
 							<div class="row" v-if="descuento && descuento.texto">
 								<div class="col-12">
-									<small class="d-block text-success" style="font-size:.7rem">{{descuento.texto}}</small>
+									
+									<small class="d-block text-success" style="font-size:.7rem"><br/>{{descuento.texto}}</small>
 								</div>
 							</div>
 							<div class="row row-cols-2">

@@ -215,7 +215,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 											<option value="combo">Promoción</option>
 											<option value="porcentaje">Porcentaje (%)</option>
 											<option value="monto">Monto Fijo (S/)</option>
-											<option value="umbral_monto">Umbral de compra - Monto (S/)</option>
+											<option value="umbral_monto">Umbral de compra - Monto fijo (S/)</option>
 											<option value="umbral_porcentaje">Umbral de compra - Porcentaje (%)</option>
 										</select>
 										<div class="invalid-feedback">Por favor selecciona un tipo.</div>
