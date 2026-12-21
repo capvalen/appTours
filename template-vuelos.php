@@ -31,6 +31,8 @@ if (!has_action('wp_ajax_enviar_cotizacion_vuelo')) {
 		$tipo_viaje    = sanitize_text_field($_POST['tipo_viaje'] ?? '');
 		$origen        = sanitize_text_field($_POST['origen'] ?? '');
 		$destino       = sanitize_text_field($_POST['destino'] ?? '');
+		$origen_descripcion = sanitize_text_field($_POST['origen_descripcion'] ?? '');
+		$destino_descripcion = sanitize_text_field($_POST['destino_descripcion'] ?? '');
 		$fecha_ida     = sanitize_text_field($_POST['fecha_ida'] ?? '');
 		$fecha_vuelta  = sanitize_text_field($_POST['fecha_vuelta'] ?? '');
 		$tramos        = sanitize_textarea_field($_POST['tramos'] ?? '');
@@ -111,8 +113,8 @@ if (!has_action('wp_ajax_enviar_cotizacion_vuelo')) {
 
 							'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' .
 								$fila('Tipo de viaje', $tipo_viaje) .
-								$fila('Origen', $origen) .
-								$fila('Destino', $destino) .
+								$fila('Origen', $origen_descripcion !== '' ? $origen_descripcion : $origen) .
+								$fila('Destino', $destino_descripcion !== '' ? $destino_descripcion : $destino) .
 								$fila('Fecha de ida', $fecha_ida) .
 								$fila('Fecha de vuelta', $fecha_vuelta) .
 								$fila('Tramos', $tramos) .
@@ -166,16 +168,13 @@ if (!has_action('wp_ajax_enviar_cotizacion_vuelo')) {
 // ===== Formulario como shortcode: [reserva_vuelos] =====
 function reserva_vuelos_formulario() {
 
-// Opciones del select "Origen" (LISTA PENDIENTE: se llena aquí cuando llegue)
-$vlo_origenes = [
-	// 'Lima',
-	// 'Huancayo',
-];
-
-// Opciones del select "Destino" (LISTA PENDIENTE: se llena aquí cuando llegue)
-$vlo_destinos = [
-	// 'Cusco',
-	// 'Arequipa',
+// Items de equipaje que se pueden combinar; "Sin equipaje" es exclusivo.
+$vlo_equipajes = [
+	['nombre' => 'Sin equipaje', 'icono' => 'icofont-ban'],
+	['nombre' => 'Equipaje de mano', 'icono' => 'icofont-briefcase'],
+	['nombre' => 'Mochila', 'icono' => 'icofont-baby-backpack'],
+	['nombre' => 'Equipaje facturado hasta 23 kg', 'icono' => 'icofont-luggage'],
+	['nombre' => 'Equipaje facturado hasta 32 kg', 'icono' => 'icofont-luggage'],
 ];
 
 ob_start();
@@ -183,6 +182,7 @@ ob_start();
 
 <!-- CSS: solo Bootstrap (igual que transporte-turistico.php) -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+<link rel="stylesheet" href="https://grupoeuroandino.com/app/render/icofont/icofont.min.css">
 <!-- Flatpickr: selector de fechas -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
 
@@ -208,6 +208,17 @@ ob_start();
 
 	#reservaVuelosApp { margin-top: 20px; margin-bottom: 40px; }
 
+	/* En PC, el título y el formulario ocupan el 90 % del ancho disponible */
+	@media (min-width: 992px) {
+		.vlo-cabecera,
+		#reservaVuelosApp {
+			width: 90%;
+			max-width: none;
+			margin-right: auto;
+			margin-left: auto;
+		}
+	}
+
 	/* Campos */
 	#reservaVuelosApp .campo label,
 	#reservaVuelosApp .campo .campo-etiqueta {
@@ -221,11 +232,18 @@ ob_start();
 		color: #2b2b2b;
 	}
 	/* Asterisco de campo obligatorio */
-	#reservaVuelosApp .campo label .obligatorio {
+	#reservaVuelosApp .campo label .obligatorio,
+	#reservaVuelosApp .campo .campo-etiqueta .obligatorio {
 		color: #e21212;
 		font-weight: 700;
 		margin-left: 2px;
 	}
+	/* En multi-destino, Pasajeros queda solo en la fila: conserva en xl el
+	   mismo ancho (1/5 de la fila) que cuando comparte fila con los demás campos */
+	@media (min-width: 1200px) {
+		#reservaVuelosApp .pasajeros-solo-xl { flex: 0 0 auto; width: 20%; }
+	}
+
 	/* Espacio extra debajo de cada campo (además del gutter del row) */
 	#reservaVuelosApp .campo { margin-bottom: .6rem; }
 	#reservaVuelosApp .form-control,
@@ -239,6 +257,160 @@ ob_start();
 		border-color: #e21212;
 	}
 
+	/* Buscador de ciudades y aeropuertos */
+	#reservaVuelosApp .aeropuerto-busqueda { position: relative; }
+	#reservaVuelosApp .aeropuerto-menu {
+		left: auto;
+		right: 0;
+		width: max(100%, 360px);
+		max-width: calc(100vw - 32px);
+		max-height: 340px;
+		overflow-y: auto;
+		padding: 6px 0;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+	}
+	#reservaVuelosApp .aeropuerto-ciudad,
+	#reservaVuelosApp .aeropuerto-opcion {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		border: 0;
+		border-radius: 0;
+		background: #fff;
+		text-align: left;
+		white-space: normal;
+	}
+	#reservaVuelosApp .aeropuerto-ciudad {
+		padding: 10px 14px 6px;
+		color: #2b2b2b;
+		font-size: .9rem;
+		font-weight: 700;
+	}
+	#reservaVuelosApp .aeropuerto-opcion {
+		width: calc(100% - 24px);
+		margin-left: 24px;
+		padding: 8px 14px 8px 0;
+		color: #5a5a5a;
+		font-size: .82rem;
+		line-height: 1.35;
+	}
+	#reservaVuelosApp .aeropuerto-ciudad:hover,
+	#reservaVuelosApp .aeropuerto-ciudad:focus,
+	#reservaVuelosApp .aeropuerto-opcion:hover,
+	#reservaVuelosApp .aeropuerto-opcion:focus {
+		background: #f0f6ff;
+		color: #2b2b2b;
+	}
+	#reservaVuelosApp .aeropuerto-ciudad i,
+	#reservaVuelosApp .aeropuerto-opcion i {
+		color: #0d6efd;
+		font-size: 1rem;
+		flex-shrink: 0;
+	}
+	#reservaVuelosApp .aeropuerto-opcion i.icofont-airplane {
+		transform: rotate(90deg);
+	}
+	#reservaVuelosApp .aeropuerto-ciudad i.icofont-building-alt,
+	#reservaVuelosApp .aeropuerto-opcion i.icofont-airplane {
+		color: #8a8a8a;
+	}
+	#reservaVuelosApp .aeropuerto-vacio {
+		padding: 12px 14px;
+		color: #7a7a7a;
+		font-size: .88rem;
+	}
+
+	/* Botón para intercambiar origen y destino */
+	#reservaVuelosApp .btn-intercambiar {
+		position: absolute;
+		left: -12px;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		z-index: 20;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 1px solid rgb(180, 180, 180);
+		border-radius: 50%;
+		background: #fff;
+		color: #8a8a8a;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+	#reservaVuelosApp .btn-intercambiar:hover,
+	#reservaVuelosApp .btn-intercambiar:focus {
+		background: #f0f6ff;
+		color: #0d6efd;
+	}
+	#reservaVuelosApp .btn-intercambiar i { font-size: 1rem; }
+	@media (max-width: 767px) {
+		#reservaVuelosApp #campoDestino .btn-intercambiar {
+			left: 50%;
+			top: -24px;
+		}
+		#reservaVuelosApp .tramo-fila .tramo-destino-campo .btn-intercambiar {
+			left: 50%;
+			top: 0;
+		}
+		#reservaVuelosApp #campoDestino .btn-intercambiar i,
+		#reservaVuelosApp .tramo-fila .tramo-destino-campo .btn-intercambiar i {
+			transform: rotate(90deg);
+		}
+	}
+
+	/* Select múltiple de equipaje y badges */
+	#reservaVuelosApp .form-select,
+	#reservaVuelosApp .form-select:hover,
+	#reservaVuelosApp .form-select:focus {
+		background-color: #fff;
+		color: #212529;
+	}
+	#reservaVuelosApp .equipaje-toggle {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#reservaVuelosApp .equipaje-menu {
+		width: 100%;
+		max-height: 260px;
+		overflow-y: auto;
+	}
+	#reservaVuelosApp .campo .equipaje-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		padding: 6px 12px;
+		font-size: .875rem;
+		font-weight: 400;
+		cursor: pointer;
+	}
+	#reservaVuelosApp .campo .equipaje-item:hover { background: #f4f4f4; }
+	#reservaVuelosApp .campo .equipaje-item .form-check-input {
+		margin: 0;
+		flex-shrink: 0;
+		align-self: center;
+	}
+	#reservaVuelosApp .campo .equipaje-item > span {
+		align-self: center;
+		line-height: 1.3;
+	}
+	#reservaVuelosApp .equipaje-nota {
+		padding: 6px 12px;
+		border-top: 1px solid #ededed;
+		font-size: .72rem;
+		color: #8a8a8a;
+	}
+	#reservaVuelosApp .equipaje-badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	#reservaVuelosApp .equipaje-badges .btn-close { font-size: .8em; }
+	#reservaVuelosApp .equipaje-badges i { font-size: .85em; }
+
 	/* Radios de tipo de viaje */
 	#reservaVuelosApp .tipo-viaje {
 		display: flex;
@@ -247,10 +419,18 @@ ob_start();
 		padding: 2px 0 0;
 	}
 	#reservaVuelosApp .tipo-viaje .form-check {
+		display: flex;
+		align-items: center;
+		gap: .375rem;
 		margin: 0;
+		padding-left: 0;
 	}
-	#reservaVuelosApp .tipo-viaje .form-check-input { margin-top: .2em; }
+	#reservaVuelosApp .tipo-viaje .form-check-input {
+		margin: 0;
+		flex-shrink: 0;
+	}
 	#reservaVuelosApp .tipo-viaje .form-check-label {
+		line-height: 1.3;
 		font-weight: 500;
 		font-size: .9rem;
 		color: #2b2b2b;
@@ -280,7 +460,10 @@ ob_start();
 
 	/* Menú flotante de pasajeros (como un select hacia abajo) */
 	#reservaVuelosApp .pasajeros-menu {
-		width: 100%;
+		left: auto;
+		right: 0;
+		width: max(100%, 320px);
+		max-width: calc(100vw - 32px);
 		padding: 4px 0;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
 	}
@@ -517,21 +700,20 @@ ob_start();
 				     (Origen y Destino ocultos en multi-destino, Vuelta oculta en solo ida) -->
 				<div class="col-12 col-md-6 col-xl campo vuelo-campo" id="campoOrigen">
 					<label for="origen">Origen <span class="obligatorio">*</span></label>
-					<select id="origen" class="form-select">
-						<option value="">Ciudad de origen</option>
-						<?php foreach ($vlo_origenes as $vlo_origen): ?>
-							<option value="<?= esc_attr($vlo_origen); ?>"><?= esc_html($vlo_origen); ?></option>
-						<?php endforeach; ?>
-					</select>
+					<div class="aeropuerto-busqueda">
+						<input type="text" id="origen" class="form-control aeropuerto-input" placeholder="Busca ciudad o código (ej. Lima, LIM)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origenMenu">
+						<div class="dropdown-menu aeropuerto-menu" id="origenMenu"></div>
+					</div>
 				</div>
 				<div class="col-12 col-md-6 col-xl campo vuelo-campo" id="campoDestino">
 					<label for="destino">Destino <span class="obligatorio">*</span></label>
-					<select id="destino" class="form-select">
-						<option value="">Ciudad de destino</option>
-						<?php foreach ($vlo_destinos as $vlo_destino): ?>
-							<option value="<?= esc_attr($vlo_destino); ?>"><?= esc_html($vlo_destino); ?></option>
-						<?php endforeach; ?>
-					</select>
+					<div class="aeropuerto-busqueda">
+						<button type="button" id="intercambiarAeropuertos" class="btn-intercambiar" aria-label="Intercambiar origen y destino" title="Intercambiar aeropuertos">
+							<i class="icofont-exchange" aria-hidden="true"></i>
+						</button>
+						<input type="text" id="destino" class="form-control aeropuerto-input" placeholder="Busca ciudad o código (ej. Cusco, CUZ)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destinoMenu">
+						<div class="dropdown-menu aeropuerto-menu" id="destinoMenu"></div>
+					</div>
 				</div>
 				<div class="col-12 col-md-6 col-xl campo vuelo-campo" id="campoIda">
 					<label for="fechaIda">Ida <span class="obligatorio">*</span></label>
@@ -590,10 +772,30 @@ ob_start();
 					<button type="button" id="btnAgregarTramo" class="btn-agregar-tramo">Agregar tramo</button>
 				</div>
 
-				<!-- Equipaje -->
-				<div class="col-12 col-md-6 campo">
-					<label for="equipaje">Equipaje</label>
-					<input type="text" id="equipaje" class="form-control" placeholder="Elige tu tipo de equipaje" autocomplete="off">
+				<!-- Equipaje | Seleccionados (nueva fila) -->
+				<div class="col-12">
+					<div class="row g-3">
+						<div class="col-12 col-md-6 campo">
+							<span class="campo-etiqueta">Equipaje</span>
+							<input type="hidden" id="equipaje" value="">
+							<div class="dropdown">
+								<button type="button" id="equipajeBoton" class="form-select equipaje-toggle text-start" aria-haspopup="true" aria-expanded="false">Selecciona el equipaje</button>
+								<div class="dropdown-menu equipaje-menu" id="equipajeMenu">
+									<?php foreach ($vlo_equipajes as $vlo_equipaje): ?>
+										<label class="equipaje-item">
+											<input class="form-check-input mt-0" type="checkbox" value="<?= esc_attr($vlo_equipaje['nombre']); ?>" data-icono="<?= esc_attr($vlo_equipaje['icono']); ?>">
+												<span><?= esc_html($vlo_equipaje['nombre']); ?></span>
+										</label>
+									<?php endforeach; ?>
+									<div class="equipaje-nota">Puedes marcar varios ítems</div>
+								</div>
+							</div>
+						</div>
+						<div class="col-12 col-md-6 campo">
+							<span class="campo-etiqueta d-none" id="equipajeEtiqueta">Seleccionados</span>
+							<div class="equipaje-badges" id="equipajeBadges"></div>
+						</div>
+					</div>
 				</div>
 
 				<!-- Observaciones -->
@@ -619,8 +821,8 @@ ob_start();
 				</div>
 
 				<!-- Aviso de datos + Enviar -->
-				<div class="col-12 col-md-6 d-none d-md-block"></div>
-				<div class="col-12 col-md-6 campo">
+				<div class="col-12 col-md-8 d-none d-md-block"></div>
+				<div class="col-12 col-md-4 campo">
 					<p class="text-center aviso-datos">Al enviar aceptas el uso de tus datos únicamente para enviarte la cotización.</p>
 					<button type="button" id="btnEnviar" class="btn-enviar btn-block">Enviar</button>
 					<div class="msg-estado d-none" id="msgEstado"></div>
@@ -668,6 +870,172 @@ ob_start();
 	// Endpoint AJAX de WordPress (wp_mail se dispara en el handler enviar_cotizacion_vuelo)
 	const AJAX_URL = <?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>;
 	const DESTINO_CORREO = <?php echo wp_json_encode('grupoeuroandino@hotmail.com'); ?>;
+
+	// Ciudades y aeropuertos disponibles para el buscador de origen y destino.
+	const AEROPUERTOS = [
+		{
+			"ciudad": "Andahuaylas, Apurímac",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto de Andahuaylas", "codigo": "ANS" }
+			]
+		},
+		{
+			"ciudad": "Arequipa, Arequipa",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Rodríguez Ballón", "codigo": "AQP" }
+			]
+		},
+		{
+			"ciudad": "Ayacucho, Ayacucho",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Coronel FAP Alfredo Mendívil Duarte", "codigo": "AYP" }
+			]
+		},
+		{
+			"ciudad": "Cajamarca, Cajamarca",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Mayor Gral. FAP Armando Revoredo Iglesias", "codigo": "CJA" }
+			]
+		},
+		{
+			"ciudad": "Jaén, Cajamarca",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto de Shumba", "codigo": "JAE" }
+			]
+		},
+		{
+			"ciudad": "Chachapoyas, Amazonas",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto de Chachapoyas", "codigo": "CHH" }
+			]
+		},
+		{
+			"ciudad": "Chiclayo, Lambayeque",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Capitán FAP José A. Quiñones", "codigo": "CIX" }
+			]
+		},
+		{
+			"ciudad": "Cusco, Cusco",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Alejandro Velasco Astete", "codigo": "CUZ" }
+			]
+		},
+		{
+			"ciudad": "Huánuco, Huánuco",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Alférez FAP David Figueroa Fernandini", "codigo": "HUU" }
+			]
+		},
+		{
+			"ciudad": "Tingo María, Huánuco",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto de Tingo María", "codigo": "TGI" }
+			]
+		},
+		{
+			"ciudad": "Huaraz, Áncash",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Comandante FAP Germán Arias Graziani", "codigo": "ATA" }
+			]
+		},
+		{
+			"ciudad": "Ilo, Moquegua",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto de Ilo", "codigo": "ILQ" }
+			]
+		},
+		{
+			"ciudad": "Juliaca, Puno",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Inca Manco Cápac", "codigo": "JUL" }
+			]
+		},
+		{
+			"ciudad": "Jauja, Junín",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Francisco Carlé", "codigo": "JAU" }
+			]
+		},
+		{
+			"ciudad": "Mazamari, Junín",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Mayor PNP Nancy Flores Páucar", "codigo": "MZA" }
+			]
+		},
+		{
+			"ciudad": "Lima, Lima",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Jorge Chávez", "codigo": "LIM" }
+			]
+		},
+		{
+			"ciudad": "Iquitos, Loreto",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Coronel FAP Francisco Secada", "codigo": "IQT" }
+			]
+		},
+		{
+			"ciudad": "Yurimaguas, Loreto",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Moisés Benzaquen Rengifo", "codigo": "YMS" }
+			]
+		},
+		{
+			"ciudad": "Pisco, Ica",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Capitán FAP Renán Elías Olivera", "codigo": "PIO" }
+			]
+		},
+		{
+			"ciudad": "Piura, Piura",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Cap. FAP Guillermo Concha Iberico", "codigo": "PIU" }
+			]
+		},
+		{
+			"ciudad": "Talara, Piura",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Cap. FAP Víctor Montes Arias", "codigo": "TYL" }
+			]
+		},
+		{
+			"ciudad": "Pucallpa, Ucayali",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Capitán FAP David Abensur Rengifo", "codigo": "PCL" }
+			]
+		},
+		{
+			"ciudad": "Puerto Maldonado, Madre de Dios",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Padre Aldamiz", "codigo": "PEM" }
+			]
+		},
+		{
+			"ciudad": "Tacna, Tacna",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Coronel FAP Carlos Ciriani Santa Rosa", "codigo": "TCQ" }
+			]
+		},
+		{
+			"ciudad": "Tarapoto, San Martín",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Cadete FAP Guillermo del Castillo Paredes", "codigo": "TPP" }
+			]
+		},
+		{
+			"ciudad": "Trujillo, La Libertad",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Internacional Capitán FAP Carlos Martínez de Pinillos", "codigo": "TRU" }
+			]
+		},
+		{
+			"ciudad": "Tumbes, Tumbes",
+			"aeropuertos": [
+				{ "nombre": "Aeropuerto Capitán FAP Pedro Canga Rodríguez", "codigo": "TBP" }
+			]
+		}
+	];
 
 	const $ = (id) => document.getElementById(id);
 
@@ -748,6 +1116,195 @@ ob_start();
 	// El celular acepta solo números, espacios y los símbolos + ( )
 	celular.addEventListener('input', () => { celular.value = celular.value.replace(/[^0-9+()\s]/g, ''); });
 
+	// ===== Buscador de ciudades y aeropuertos =====
+	const normalizarTexto = (texto) => String(texto)
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.trim();
+
+	const buscarCiudades = (texto) => {
+		const consulta = normalizarTexto(texto);
+
+		return AEROPUERTOS.map((ciudad, indiceCiudad) => {
+			const ciudadCoincide = !consulta || normalizarTexto(ciudad.ciudad).includes(consulta);
+			const aeropuertos = ciudad.aeropuertos
+				.map((aeropuerto, indiceAeropuerto) => ({ aeropuerto, indiceAeropuerto }))
+				.filter((item) => !consulta ||
+					normalizarTexto(item.aeropuerto.codigo).includes(consulta) ||
+					normalizarTexto(item.aeropuerto.nombre).includes(consulta));
+
+			if (!ciudadCoincide && aeropuertos.length === 0) return null;
+
+			return {
+				ciudad,
+				indiceCiudad,
+				// Si coincide la ciudad se muestran todos sus aeropuertos;
+				// si solo coincide un aeropuerto, se muestran esos resultados.
+				aeropuertos: ciudadCoincide
+					? ciudad.aeropuertos.map((aeropuerto, indiceAeropuerto) => ({ aeropuerto, indiceAeropuerto }))
+					: aeropuertos
+			};
+		}).filter((resultado) => resultado !== null);
+	};
+
+	const crearIconoAeropuerto = (clase) => {
+		const icono = document.createElement('i');
+		icono.className = clase;
+		icono.setAttribute('aria-hidden', 'true');
+		return icono;
+	};
+
+	const inicializarAeropuerto = (input) => {
+		if (!input || input.dataset.aeropuertoListo === 'true') return;
+
+		const contenedor = input.closest('.aeropuerto-busqueda');
+		const menu = contenedor ? contenedor.querySelector('.aeropuerto-menu') : null;
+		if (!contenedor || !menu) return;
+
+		input.dataset.aeropuertoListo = 'true';
+
+		const cerrarMenu = () => {
+			menu.classList.remove('show');
+			input.setAttribute('aria-expanded', 'false');
+		};
+
+		const seleccionar = (indiceCiudad, indiceAeropuerto) => {
+			const ciudad = AEROPUERTOS[indiceCiudad];
+			const aeropuerto = ciudad ? ciudad.aeropuertos[indiceAeropuerto] : null;
+			if (!aeropuerto) return;
+
+			input.value = ciudad.ciudad + ', Perú — ' + aeropuerto.nombre + ' (' + aeropuerto.codigo + ')';
+			input.dataset.codigo = aeropuerto.codigo;
+			input.dataset.ciudad = ciudad.ciudad;
+			input.dataset.aeropuerto = aeropuerto.nombre;
+			input.classList.remove('error');
+			cerrarMenu();
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		};
+
+		const pintarMenu = (texto) => {
+			const resultados = buscarCiudades(texto);
+			menu.replaceChildren();
+
+			if (resultados.length === 0) {
+				const vacio = document.createElement('div');
+				vacio.className = 'aeropuerto-vacio';
+				vacio.textContent = 'No se encontraron ciudades o aeropuertos';
+				menu.appendChild(vacio);
+				return;
+			}
+
+			resultados.forEach((resultado) => {
+				const grupo = document.createElement('div');
+				grupo.className = 'aeropuerto-grupo';
+
+				const ciudadBoton = document.createElement('button');
+				ciudadBoton.type = 'button';
+				ciudadBoton.className = 'aeropuerto-ciudad';
+				ciudadBoton.dataset.ciudad = resultado.indiceCiudad;
+				ciudadBoton.dataset.aeropuerto = resultado.aeropuertos[0].indiceAeropuerto;
+				ciudadBoton.appendChild(crearIconoAeropuerto('icofont-building-alt'));
+				ciudadBoton.appendChild(document.createTextNode(resultado.ciudad.ciudad + ', Perú'));
+				grupo.appendChild(ciudadBoton);
+
+				resultado.aeropuertos.forEach((item) => {
+					const opcion = document.createElement('button');
+					opcion.type = 'button';
+					opcion.className = 'aeropuerto-opcion';
+					opcion.dataset.ciudad = resultado.indiceCiudad;
+					opcion.dataset.aeropuerto = item.indiceAeropuerto;
+					opcion.appendChild(crearIconoAeropuerto('icofont-airplane'));
+
+					const nombre = document.createElement('span');
+					nombre.textContent = item.aeropuerto.nombre + ' (' + item.aeropuerto.codigo + ')';
+					opcion.appendChild(nombre);
+					grupo.appendChild(opcion);
+				});
+
+				menu.appendChild(grupo);
+			});
+		};
+
+		const mostrarMenu = () => {
+			// Al recuperar un campo ya seleccionado se muestran todas las opciones.
+			pintarMenu(input.dataset.codigo ? '' : input.value);
+			menu.classList.add('show');
+			input.setAttribute('aria-expanded', 'true');
+		};
+
+		input.addEventListener('focus', () => {
+			if (input.dataset.codigo) input.select();
+			mostrarMenu();
+		});
+		input.addEventListener('click', mostrarMenu);
+		input.addEventListener('input', () => {
+			delete input.dataset.codigo;
+			delete input.dataset.ciudad;
+			delete input.dataset.aeropuerto;
+			mostrarMenu();
+		});
+		input.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') cerrarMenu();
+			if (event.key === 'Enter' && menu.classList.contains('show')) {
+				const primeraOpcion = menu.querySelector('button[data-ciudad][data-aeropuerto]');
+				if (primeraOpcion) {
+					event.preventDefault();
+					primeraOpcion.click();
+				}
+			}
+		});
+
+		menu.addEventListener('click', (event) => {
+			const opcion = event.target.closest('button[data-ciudad][data-aeropuerto]');
+			if (!opcion || !menu.contains(opcion)) return;
+			seleccionar(Number(opcion.dataset.ciudad), Number(opcion.dataset.aeropuerto));
+		});
+
+		document.addEventListener('click', (event) => {
+			if (!contenedor.contains(event.target)) cerrarMenu();
+		});
+	};
+
+	inicializarAeropuerto(origen);
+	inicializarAeropuerto(destino);
+
+	// ===== Intercambiar origen y destino =====
+	const leerAeropuerto = (input) => ({
+		valor: input.value,
+		codigo: input.dataset.codigo || '',
+		ciudad: input.dataset.ciudad || '',
+		aeropuerto: input.dataset.aeropuerto || ''
+	});
+
+	const asignarAeropuerto = (input, info) => {
+		input.value = info.valor;
+		['codigo', 'ciudad', 'aeropuerto'].forEach((clave) => {
+			if (info[clave]) input.dataset[clave] = info[clave];
+			else delete input.dataset[clave];
+		});
+		input.classList.remove('error');
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	};
+
+	const intercambiarAeropuertos = (inputOrigen, inputDestino) => {
+		[inputOrigen, inputDestino].forEach((input) => {
+			const contenedor = input.closest('.aeropuerto-busqueda');
+			const menu = contenedor ? contenedor.querySelector('.aeropuerto-menu') : null;
+			if (menu) menu.classList.remove('show');
+			input.setAttribute('aria-expanded', 'false');
+		});
+
+		const actualOrigen = leerAeropuerto(inputOrigen);
+		const actualDestino = leerAeropuerto(inputDestino);
+		asignarAeropuerto(inputOrigen, actualDestino);
+		asignarAeropuerto(inputDestino, actualOrigen);
+	};
+
+	$('intercambiarAeropuertos').addEventListener('click', () => {
+		intercambiarAeropuertos(origen, destino);
+	});
+
 	// ===== Tipo de viaje: muestra/oculta campos según el radio elegido =====
 	const radiosTipo = Array.prototype.slice.call(document.querySelectorAll('input[name="tipoViaje"]'));
 	const camposVuelo = ['campoOrigen', 'campoDestino', 'campoIda', 'campoVuelta'].map($);
@@ -771,9 +1328,10 @@ ob_start();
 		// La Vuelta solo se muestra en Ida y vuelta
 		$('campoVuelta').classList.toggle('d-none', tipo !== 'Ida y vuelta');
 
-		// En multi-destino el campo de pasajeros queda solo en la fila: a todo el ancho
-		$('campoPasajeros').classList.toggle('col-md-12', !viajeSimple);
-		$('campoPasajeros').classList.toggle('col-xl-12', !viajeSimple);
+		// En multi-destino Pasajeros queda solo: conserva en xl su ancho de
+		// cuando comparte fila (col-xl auto = 1/5), sin estirarse a todo el row.
+		$('campoPasajeros').classList.toggle('col-xl', viajeSimple);
+		$('campoPasajeros').classList.toggle('pasajeros-solo-xl', !viajeSimple);
 
 		// Los tramos solo en Multi-destino
 		campoTramos.classList.toggle('d-none', viajeSimple);
@@ -795,25 +1353,53 @@ ob_start();
 	}
 
 	// Activa el calendario en un input de fecha recién creado
-	const activarFecha = (input) => {
+	const activarFecha = (input, opciones = {}) => {
 		if (window.flatpickr) {
-			flatpickr(input, {
+			return flatpickr(input, Object.assign({
 				dateFormat: 'd/m/Y',
 				minDate: 'today',
 				disableMobile: true,
 				allowInput: false
-			});
+			}, opciones));
+		}
+		return null;
+	};
+
+	let calendarioIda = null;
+	let calendarioVuelta = null;
+
+	// La vuelta no puede ser anterior a la ida. Si se cambia la ida después,
+	// se actualiza el mínimo y se limpia una vuelta que haya quedado inválida.
+	const actualizarMinimoVuelta = () => {
+		if (!calendarioVuelta) return;
+
+		const ida = calendarioIda ? calendarioIda.selectedDates[0] : null;
+		calendarioVuelta.set('minDate', ida || 'today');
+
+		const vuelta = calendarioVuelta.selectedDates[0];
+		if (ida && vuelta && vuelta < ida) {
+			calendarioVuelta.clear();
 		}
 	};
 
-	activarFecha(fechaIda);
-	activarFecha(fechaVuelta);
+	const fechaVueltaValida = () => {
+		if (!fechaVuelta.value.trim()) return false;
+		if (!calendarioIda || !calendarioVuelta) return true;
+
+		const ida = calendarioIda.selectedDates[0];
+		const vuelta = calendarioVuelta.selectedDates[0];
+		return !ida || !vuelta || vuelta >= ida;
+	};
+
+	calendarioIda = activarFecha(fechaIda, { onChange: actualizarMinimoVuelta });
+	calendarioVuelta = activarFecha(fechaVuelta);
+	actualizarMinimoVuelta();
 
 	// ===== Tramos (multi-destino): filas Origen | Destino | Fecha =====
 	const tramosLista     = $('tramosLista');
 	const btnAgregarTramo = $('btnAgregarTramo');
 
-	// Crea una fila de tramo nueva (los selects se generan igual que los principales)
+	// Crea una fila de tramo nueva con los mismos buscadores que los campos principales
 	const agregarTramo = () => {
 		const numero = tramosLista.children.length + 1;
 
@@ -823,16 +1409,19 @@ ob_start();
 			'<div class="tramo-numero">Tramo ' + numero + '</div>' +
 			'<div class="row g-2">' +
 				'<div class="col-12 col-md-4">' +
-					'<select class="form-select tramo-origen">' +
-						'<option value="">Ciudad de origen</option>' +
-						Array.prototype.slice.call(origen.options).filter((o) => o.value !== '').map((o) => '<option value="' + o.value + '">' + o.textContent + '</option>').join('') +
-					'</select>' +
+					'<div class="aeropuerto-busqueda">' +
+						'<input type="text" class="form-control aeropuerto-input tramo-origen" placeholder="Origen: ciudad o código" autocomplete="off">' +
+						'<div class="dropdown-menu aeropuerto-menu"></div>' +
+					'</div>' +
 				'</div>' +
-				'<div class="col-12 col-md-4">' +
-					'<select class="form-select tramo-destino">' +
-						'<option value="">Ciudad de destino</option>' +
-						Array.prototype.slice.call(destino.options).filter((o) => o.value !== '').map((o) => '<option value="' + o.value + '">' + o.textContent + '</option>').join('') +
-					'</select>' +
+				'<div class="col-12 col-md-4 tramo-destino-campo">' +
+					'<div class="aeropuerto-busqueda">' +
+						'<button type="button" class="btn-intercambiar tramo-intercambiar" aria-label="Intercambiar origen y destino de este tramo" title="Intercambiar aeropuertos">' +
+							'<i class="icofont-exchange" aria-hidden="true"></i>' +
+						'</button>' +
+						'<input type="text" class="form-control aeropuerto-input tramo-destino" placeholder="Destino: ciudad o código" autocomplete="off">' +
+						'<div class="dropdown-menu aeropuerto-menu"></div>' +
+					'</div>' +
 				'</div>' +
 				'<div class="col-12 col-md-4">' +
 					'<input type="text" class="form-control fecha-vuelo tramo-fecha" placeholder="Elige tu fecha" autocomplete="off" readonly>' +
@@ -849,6 +1438,13 @@ ob_start();
 		});
 
 		tramosLista.appendChild(fila);
+		const tramoOrigen = fila.querySelector('.tramo-origen');
+		const tramoDestino = fila.querySelector('.tramo-destino');
+		fila.querySelector('.tramo-intercambiar').addEventListener('click', () => {
+			intercambiarAeropuertos(tramoOrigen, tramoDestino);
+		});
+		inicializarAeropuerto(tramoOrigen);
+		inicializarAeropuerto(tramoDestino);
 		activarFecha(fila.querySelector('.tramo-fecha'));
 	};
 
@@ -908,6 +1504,85 @@ ob_start();
 	});
 	pintarPasajeros();
 
+	// ===== Equipaje: selección múltiple con checks, íconos y badges =====
+	const equipajeBoton = $('equipajeBoton');
+	const equipajeMenu = $('equipajeMenu');
+	const equipajeBadges = $('equipajeBadges');
+	const equipajeEtiqueta = $('equipajeEtiqueta');
+	const equipajeChecks = Array.prototype.slice.call(equipajeMenu.querySelectorAll('input[type="checkbox"]'));
+	const SIN_EQUIPAJE = 'Sin equipaje';
+
+	const equipajesElegidos = () => equipajeChecks.filter((check) => check.checked);
+
+	const pintarEquipajes = () => {
+		const elegidos = equipajesElegidos();
+		equipaje.value = elegidos.map((check) => check.value).join(', ');
+
+		equipajeBoton.textContent = elegidos.length === 0
+			? 'Selecciona el equipaje'
+			: elegidos.length + (elegidos.length === 1 ? ' item' : ' items');
+
+		// La etiqueta aparece recién con la primera selección
+		equipajeEtiqueta.classList.toggle('d-none', elegidos.length === 0);
+
+		// Un badge por item, con su icono y botón para quitarlo
+		equipajeBadges.innerHTML = '';
+		elegidos.forEach((check) => {
+			const nombre = check.value;
+			const badge = document.createElement('span');
+			badge.className = 'badge text-bg-primary d-inline-flex align-items-center gap-1';
+
+			const icono = document.createElement('i');
+			icono.className = check.dataset.icono || 'icofont-luggage';
+			icono.setAttribute('aria-hidden', 'true');
+			badge.appendChild(icono);
+
+			const texto = document.createElement('span');
+			texto.textContent = nombre;
+			badge.appendChild(texto);
+
+			const quitar = document.createElement('button');
+			quitar.type = 'button';
+			quitar.className = 'btn-close btn-close-white';
+			quitar.setAttribute('aria-label', 'Quitar ' + nombre);
+			quitar.addEventListener('click', () => {
+				const elegido = equipajeChecks.find((check) => check.value === nombre);
+				if (elegido) elegido.checked = false;
+				pintarEquipajes();
+			});
+			badge.appendChild(quitar);
+
+			equipajeBadges.appendChild(badge);
+		});
+	};
+
+	const mostrarMenuEquipaje = (si) => {
+		equipajeMenu.classList.toggle('show', si);
+		equipajeBoton.setAttribute('aria-expanded', si ? 'true' : 'false');
+	};
+
+	equipajeChecks.forEach((check) => check.addEventListener('change', () => {
+		// "Sin equipaje" no se combina con otros items
+		if (check.checked && check.value === SIN_EQUIPAJE) {
+			equipajeChecks.forEach((otro) => {
+				if (otro !== check) otro.checked = false;
+			});
+		} else if (check.checked) {
+			const sinEquipaje = equipajeChecks.find((item) => item.value === SIN_EQUIPAJE);
+			if (sinEquipaje) sinEquipaje.checked = false;
+		}
+		pintarEquipajes();
+	}));
+
+	equipajeBoton.addEventListener('click', () => mostrarMenuEquipaje(!equipajeMenu.classList.contains('show')));
+	document.addEventListener('click', (e) => {
+		if (!equipajeMenu.contains(e.target) && !equipajeBoton.contains(e.target)) mostrarMenuEquipaje(false);
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') mostrarMenuEquipaje(false);
+	});
+	pintarEquipajes();
+
 	// Al corregir un campo se le quita la marca roja
 	const campos = [origen, destino, equipaje, observaciones, cliente, celular, correo];
 	campos.forEach((campo) => {
@@ -919,6 +1594,8 @@ ob_start();
 		campo.addEventListener('change', limpiar);
 	});
 
+	const aeropuertoSeleccionado = (input) => Boolean(input.dataset.codigo);
+
 	// Todos los campos son obligatorios (según el tipo de viaje). Se revisan en
 	// el orden en que aparecen y se devuelve la lista de los que faltan rellenar.
 	const validar = () => {
@@ -927,8 +1604,8 @@ ob_start();
 
 		if (tipo !== 'Multi-destino') {
 			revisados.push(
-				{ campo: origen,   nombre: 'Origen',         ok: origen.value !== '' },
-				{ campo: destino,  nombre: 'Destino',        ok: destino.value !== '' },
+				{ campo: origen,   nombre: 'Origen',         ok: aeropuertoSeleccionado(origen) },
+				{ campo: destino,  nombre: 'Destino',        ok: aeropuertoSeleccionado(destino) },
 				{ campo: fechaIda, nombre: 'Fecha de ida',   ok: fechaIda.value.trim() !== '' }
 			);
 			if (tipo === 'Ida y vuelta') {
@@ -940,10 +1617,18 @@ ob_start();
 				const tDestino = fila.querySelector('.tramo-destino');
 				const tFecha = fila.querySelector('.tramo-fecha');
 				revisados.push(
-					{ campo: tOrigen,  nombre: 'Tramo ' + (i + 1) + ': Origen',  ok: tOrigen.value !== '' },
-					{ campo: tDestino, nombre: 'Tramo ' + (i + 1) + ': Destino', ok: tDestino.value !== '' },
+					{ campo: tOrigen,  nombre: 'Tramo ' + (i + 1) + ': Origen',  ok: aeropuertoSeleccionado(tOrigen) },
+					{ campo: tDestino, nombre: 'Tramo ' + (i + 1) + ': Destino', ok: aeropuertoSeleccionado(tDestino) },
 					{ campo: tFecha,   nombre: 'Tramo ' + (i + 1) + ': Fecha',   ok: tFecha.value.trim() !== '' }
 				);
+			});
+		}
+
+		if (tipo === 'Ida y vuelta' && fechaVuelta.value.trim() !== '' && !fechaVueltaValida()) {
+			revisados.push({
+				campo: fechaVuelta,
+				nombre: 'Fecha de vuelta (debe ser igual o posterior a la ida)',
+				ok: false
 			});
 		}
 
@@ -974,26 +1659,31 @@ ob_start();
 	// Reúne todos los datos del formulario
 	const datos = () => {
 		const tipo = tipoActual();
+		const viajeSimple = tipo !== 'Multi-destino';
 
 		// Tramos como líneas "Origen -> Destino (fecha)"
 		const tramosLineas = Array.prototype.map.call(tramosLista.children, (fila) => {
-			const tOrigen = fila.querySelector('.tramo-origen').value;
-			const tDestino = fila.querySelector('.tramo-destino').value;
+			const tOrigen = fila.querySelector('.tramo-origen');
+			const tDestino = fila.querySelector('.tramo-destino');
 			const tFecha = fila.querySelector('.tramo-fecha').value.trim();
-			return (tOrigen + ' -> ' + tDestino + (tFecha ? ' (' + tFecha + ')' : '')).trim();
+			const origenTexto = tOrigen.value.trim();
+			const destinoTexto = tDestino.value.trim();
+			return (origenTexto + ' -> ' + destinoTexto + (tFecha ? ' (' + tFecha + ')' : '')).trim();
 		});
 
 		return {
 			tipo_viaje:    tipo,
-			origen:        tipo !== 'Multi-destino' ? origen.value : '',
-			destino:       tipo !== 'Multi-destino' ? destino.value : '',
-			fecha_ida:     tipo !== 'Multi-destino' ? fechaIda.value.trim() : '',
+			origen:        viajeSimple ? (origen.dataset.codigo || '') : '',
+			destino:       viajeSimple ? (destino.dataset.codigo || '') : '',
+			origen_descripcion: viajeSimple ? origen.value.trim() : '',
+			destino_descripcion: viajeSimple ? destino.value.trim() : '',
+			fecha_ida:     viajeSimple ? fechaIda.value.trim() : '',
 			fecha_vuelta:  tipo === 'Ida y vuelta' ? fechaVuelta.value.trim() : '',
 			tramos:        tipo === 'Multi-destino' ? tramosLineas.join('\n') : '',
 			adultos:       pasajeros.adultos,
 			ninos:         pasajeros.ninos,
 			infantes:      pasajeros.infantes,
-			equipaje:      equipaje.value.trim(),
+			equipaje:      equipajesElegidos().map((check) => check.value).join(', '),
 			observaciones: observaciones.value.trim(),
 			cliente:       cliente.value.trim(),
 			celular:       celular.value.trim(),
@@ -1011,8 +1701,8 @@ ob_start();
 		// ===== 1. WhatsApp =====
 		const lineas = [
 			`Tipo de viaje: ${d.tipo_viaje}`,
-			d.origen       ? `Origen: ${d.origen}` : '',
-			d.destino      ? `Destino: ${d.destino}` : '',
+			d.origen       ? `Origen: ${d.origen_descripcion || d.origen}` : '',
+			d.destino      ? `Destino: ${d.destino_descripcion || d.destino}` : '',
 			d.fecha_ida    ? `Ida: ${d.fecha_ida}` : '',
 			d.fecha_vuelta ? `Vuelta: ${d.fecha_vuelta}` : '',
 			d.tramos       ? `Tramos:\n${d.tramos}` : '',

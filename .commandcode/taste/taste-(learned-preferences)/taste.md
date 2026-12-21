@@ -7,3 +7,4 @@
 - Generates random secrets using PHP-native functions (`random_bytes` / `bin2hex`). Confidence: 0.65
 - Writes requests in Spanish and expects work delivered in Spanish (UI text, validation messages, code comments, and summaries). Confidence: 0.65
 - For form/input validation, expects the checks to run in the same order as the fields appear in the form (e.g. dni → adultos → niños → nombres → celular → email). Confidence: 0.6
+- In responsive layouts, expects a field to keep the column width it was assigned (e.g. a `col-3` stays `col-3`) even when sibling fields are hidden, rather than stretching to fill the row. Confidence: 0.6
