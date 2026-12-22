@@ -839,7 +839,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							formData.append('archivo', archivoMulti );
 							formData.append('ruta', rutaDocs);
 							
-							axios.post(this.servidor+'subidaAdjunto.php', formData, {
+							axios.post(this.servidor+'/subidaAdjunto.php', formData, {
 								headers: {
 									'Content-Type' : 'multipart/form-data'
 								}
