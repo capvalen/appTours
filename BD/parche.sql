@@ -1,3 +1,15 @@
+--2.310
+-- Agrega alcances "Viajes de promoción" y "Half day" al ENUM de promociones.
+ALTER TABLE `promociones`
+MODIFY COLUMN `alcance` ENUM('individual', 'pais', 'departamento', 'ciudad', 'tours', 'paquetes', 'viaje_de_promocion', 'half_day')
+  NOT NULL DEFAULT 'individual'
+  COMMENT 'Alcance del descuento';
+
+ALTER TABLE `cuentas`
+ADD COLUMN `dni` VARCHAR(20) DEFAULT NULL AFTER `nombres`,
+ADD COLUMN `fecha_nacimiento` DATE DEFAULT NULL AFTER `dni`,
+ADD COLUMN `pais_nacionalidad` VARCHAR(100) DEFAULT NULL AFTER `fecha_nacimiento`;
+
 --2.250
 -- Agrega los tipos de descuento por umbral de compra (promociones.tipo).
 -- En `valor` se guarda el arreglo [monto_minimo, valor_descuento]; ej: [1000,100]
@@ -11,6 +23,25 @@ ALTER TABLE `descuentos` MODIFY COLUMN `valor_descuento` VARCHAR(30) NOT NULL;
 
 ALTER TABLE `descuentos`
 MODIFY COLUMN `tipo_descuento` ENUM('porcentaje', 'monto', 'combo', 'umbral_monto', 'umbral_porcentaje') NOT NULL;
+
+
+CREATE TABLE `cuentas` (
+ `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+ `apellidos` varchar(100) DEFAULT NULL,
+ `nombres` varchar(100) DEFAULT NULL,
+ `correo` varchar(150) NOT NULL,
+ `password` varchar(255) DEFAULT NULL,
+ `google_uid` varchar(255) DEFAULT NULL,
+ `foto` varchar(255) DEFAULT NULL,
+ `proveedor` enum('local','google') NOT NULL DEFAULT 'local',
+ `activo` tinyint(1) NOT NULL DEFAULT 1,
+ `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+ PRIMARY KEY (`id`),
+ UNIQUE KEY `uk_cuentas_correo` (`correo`),
+ UNIQUE KEY `uk_cuentas_google_uid` (`google_uid`)
+)
+
 
 --2.240
 -- Agrega alcances "Solo Tours" y "Solo Paquetes" al ENUM de promociones.

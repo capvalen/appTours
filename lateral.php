@@ -279,14 +279,17 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 									<div class="mb-3">
 										<label for="alcanceDescuento" class="form-label">
 											<i class="bi bi-geo-alt me-1"></i>Alcance
-										</label><select class="form-select" id="alcanceDescuento" required>
+										</label>
+										<select class="form-select" id="alcanceDescuento" required>
 												<option value="individual" selected>Producto específico</option>
 												<option value="pais">País (Perú)</option>
 												<option value="departamento">Departamento</option>
 												<option value="ciudad">Ciudad</option>
+												<option value="half_day">Half day</option>
 												<option value="tours">Tours</option>
 												<option value="paquetes">Paquetes Turísticos</option>
-											</select>
+												<option value="viaje_de_promocion">Viajes de promoción</option>
+										</select>
 										<div class="invalid-feedback">Selecciona un alcance.</div>
 									</div>
 
@@ -611,6 +614,11 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			return [];
 		}
 	}
+	function alcanceEtiqueta(alcance){
+		if(alcance === 'viaje_de_promocion') return 'Viajes de promoción';
+		if(alcance === 'half_day') return 'Half day';
+		return alcance || 'Paquete turístico';
+	}
 	function tipoDescuentoEtiqueta(p){
 		if(p.tipo == 'combo') return 'Promoción';
 		if(p.tipo == 'porcentaje' || p.tipo == 'umbral_porcentaje') return '%';
@@ -645,7 +653,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							</div>
 						</td>
 						<td class="text-capitalize">
-							${p.alcance || 'Paquete turístico'}
+							${alcanceEtiqueta(p.alcance)}
 							${p.alcance === 'ciudad' && p.ciudad ? `<small class="d-block text-muted">${p.ciudad}</small>` : ''}
 							${p.alcance === 'departamento' && p.departamento !== null && p.departamento !== '' ? `<small class="d-block text-muted">${nombreDepartamento(p.departamento)}</small>` : ''}
 						</td>

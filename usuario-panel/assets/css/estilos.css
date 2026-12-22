@@ -214,8 +214,53 @@ body.fondo-auth{
     margin-top: .25rem;
 }
 
+/* Cards tipo acordeón del panel de usuario */
+.panel-acordeon .panel-card{
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 .35rem 1rem rgba(15, 23, 42, .06);
+}
+.panel-acordeon .panel-toggle{
+    background: #fff;
+    border: 0;
+    text-align: left;
+    color: var(--gea-oscuro);
+}
+.panel-acordeon .panel-toggle:hover{
+    background: rgba(13, 110, 253, .04);
+}
+.panel-acordeon .toggle-icon{
+    color: var(--gea-primario);
+    transition: transform .2s ease;
+}
+.panel-acordeon .panel-toggle[aria-expanded="true"] .toggle-icon{
+    transform: rotate(180deg);
+}
+.panel-acordeon .icono-auth{
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+    border-radius: .75rem;
+}
+
 /* Logo de la barra superior */
 .logo-navbar{
     height: 40px;
     width: auto;
+}
+
+/* Mano saludando */
+.mano-saludo{
+    display: inline-block;
+    transform-origin: 50% 90%;
+    animation: saludar-mano 1.4s ease-in-out infinite;
+}
+@keyframes saludar-mano{
+    0%, 100%{ transform: rotate(0deg); }
+    15%{ transform: rotate(16deg); }
+    30%{ transform: rotate(-10deg); }
+    45%{ transform: rotate(16deg); }
+    60%{ transform: rotate(-8deg); }
+    75%{ transform: rotate(10deg); }
 }

@@ -8,3 +8,6 @@
 - Writes requests in Spanish and expects work delivered in Spanish (UI text, validation messages, code comments, and summaries). Confidence: 0.65
 - For form/input validation, expects the checks to run in the same order as the fields appear in the form (e.g. dni → adultos → niños → nombres → celular → email). Confidence: 0.6
 - In responsive layouts, expects a field to keep the column width it was assigned (e.g. a `col-3` stays `col-3`) even when sibling fields are hidden, rather than stretching to fill the row. Confidence: 0.6
+- Expects business rules enforced in the UI (e.g. a field that must not be editable) to also be validated on the backend, not only in the client. Confidence: 0.7
+- Expects sibling auth pages (login / registro) to share an identical layout order: form with its submit button, "o" divider, one-line Google prompt above the Google button, and the cross-link button to the other page at the bottom. Confidence: 0.7
+- Expects names and personal-data values (nombres, apellidos, país/nacionalidad) to be rendered with Bootstrap's `text-capitalize` so they always display capitalized, instead of reformatting the stored data — but explicitly NOT on email fields. Confidence: 0.65

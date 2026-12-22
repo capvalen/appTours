@@ -21,7 +21,53 @@ if (!empty($_SESSION['perfil_incompleto'])) {
 $nombres   = $_SESSION['cuenta_nombres']   ?? '';
 $apellidos = $_SESSION['cuenta_apellidos'] ?? '';
 $correo    = $_SESSION['cuenta_correo']    ?? '';
-$nombreCompleto = trim($nombres . ' ' . $apellidos);
+$dni = '';
+$fechaNacimiento = '';
+$paisNacionalidad = '';
+$proveedor = 'local';
+
+try {
+	$stmtCuenta = $db->prepare('SELECT nombres, apellidos, correo, dni, fecha_nacimiento, pais_nacionalidad, proveedor FROM cuentas WHERE id = :id LIMIT 1');
+	$stmtCuenta->execute([':id' => (int) $_SESSION['cuenta_id']]);
+	$cuentaActual = $stmtCuenta->fetch(PDO::FETCH_ASSOC);
+	if ($cuentaActual) {
+		$nombres          = $cuentaActual['nombres'] ?? '';
+		$apellidos        = $cuentaActual['apellidos'] ?? '';
+		$correo           = $cuentaActual['correo'] ?? $correo;
+		$dni              = $cuentaActual['dni'] ?? '';
+		$fechaNacimiento  = $cuentaActual['fecha_nacimiento'] ?? '';
+		$paisNacionalidad = $cuentaActual['pais_nacionalidad'] ?? '';
+		$proveedor        = $cuentaActual['proveedor'] ?? 'local';
+	}
+} catch (PDOException $e) {
+	// Se mantienen los datos de la sesión
+}
+
+$primerNombre = preg_split('/\s+/u', trim($nombres))[0] ?? '';
+
+$dniBloqueado = trim($dni) !== '' && mb_strlen(trim($dni)) > 8;
+
+$datosOk          = $_SESSION['datos_personales_ok'] ?? null;
+$datosError       = $_SESSION['datos_personales_error'] ?? null;
+$datosOld         = $_SESSION['datos_personales_old'] ?? null;
+$modoEdicionDatos = !empty($_SESSION['datos_personales_editar']) || $datosError !== null;
+unset(
+	$_SESSION['datos_personales_ok'],
+	$_SESSION['datos_personales_error'],
+	$_SESSION['datos_personales_old'],
+	$_SESSION['datos_personales_editar']
+);
+$abrirDatos = $datosOk !== null || $modoEdicionDatos;
+
+$formNombres          = $datosOld['nombres'] ?? $nombres;
+$formApellidos        = $datosOld['apellidos'] ?? $apellidos;
+$formDni              = $dniBloqueado ? $dni : ($datosOld['dni'] ?? $dni);
+$formFechaNacimiento  = $datosOld['fecha_nacimiento'] ?? $fechaNacimiento;
+$formPaisNacionalidad = $datosOld['pais_nacionalidad'] ?? $paisNacionalidad;
+
+$dniMostrar      = trim($dni) !== '' ? $dni : '—';
+$fechaNacMostrar = ($fechaNacimiento !== '' && strtotime($fechaNacimiento)) ? date('d/m/Y', strtotime($fechaNacimiento)) : '—';
+$paisNacMostrar  = trim($paisNacionalidad) !== '' ? $paisNacionalidad : '—';
 
 // Compras del usuario: el correo se cifra con salt y verPedidos.php lo
 // descifra para buscar por el campo `correo`. Todo se resuelve en PHP,
@@ -52,17 +98,17 @@ $sinPagar = $totalPedidos - $pagadas;
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="assets/css/estilos.css?v=5">
+	<link rel="stylesheet" href="assets/css/estilos.css?v=7">
 </head>
 
 <body class="fondo-auth">
 	<!-- Barra superior -->
 	<nav class="navbar bg-white border-bottom">
 		<div class="container">
-			<span class="navbar-brand fw-bold mb-0 d-flex align-items-center gap-2">
+			<span class="navbar-brand fw-bold mb-0 d-flex align-items-center gap-2 text-capitalize">
 				<img src="https://grupoeuroandino.com/wp-content/uploads/2020/09/Grupo-Euro-Andino.png"
 					alt="Grupo Euro Andino" class="logo-navbar">
-				Mi panel - Grupo Euro Andino
+				Hola, <?= htmlspecialchars($primerNombre) ?> <span class="mano-saludo" aria-hidden="true">👋</span>
 			</span>
 			<a href="php/cerrar_sesion.php" class="btn btn-primary btn-sm">
 				<i class="bi bi-box-arrow-right me-1"></i> Cerrar sesión
@@ -73,23 +119,37 @@ $sinPagar = $totalPedidos - $pagadas;
 	<div class="container py-5">
 		<div class="card card-auth w-100 mx-auto">
 			<div class="card-body p-4 p-md-5">
-				<div class="d-flex align-items-center gap-3 mb-3">
-					<div class="icono-auth"><i class="bi bi-hand-thumbs-up"></i></div>
-					<h1 class="h4 fw-bold mb-0">¡Bienvenido, <?= htmlspecialchars($nombreCompleto) ?>!</h1>
-				</div>
-
-				<p class="lead mb-1">Nos alegra tenerte por aquí.</p>
-				<p class="text-muted mb-0">
-					Has iniciado sesión con <strong><?= htmlspecialchars($correo) ?></strong>.
+				<p class="text-muted mb-0 text-end">
+					<i class="bi bi-person-circle me-1"></i>Has iniciado sesión con <strong><?= htmlspecialchars($correo) ?></strong>.
 				</p>
 
-				<hr class="my-4">
+				<div class="panel-acordeon" id="acordeonPanel">
+					<!-- Mis Reservas -->
+					<div class="card panel-card mb-3">
+						<div class="card-header p-0 border-0">
+							<button class="btn panel-toggle w-100 d-flex align-items-center justify-content-between p-3" type="button"
+								data-bs-toggle="collapse" data-bs-target="#collapseReservas"
+								aria-expanded="false" aria-controls="collapseReservas">
+								<span class="d-flex align-items-center gap-3">
+									<span class="icono-auth"><i class="bi bi-bag-check"></i></span>
+									<span class="h5 fw-bold mb-0">Mis Reservas</span>
+								</span>
+								<i class="bi bi-chevron-down toggle-icon"></i>
+							</button>
+						</div>
+						<div id="collapseReservas" class="collapse" data-bs-parent="#acordeonPanel">
+							<div class="card-body pt-0">
 
-				<!-- Mis compras realizadas -->
-				<div class="d-flex align-items-center gap-3 mb-3">
-					<div class="icono-auth"><i class="bi bi-bag-check"></i></div>
-					<h2 class="h5 fw-bold mb-0">Mis compras realizadas</h2>
-				</div>
+				<?php if ($errorPedidos === null && !empty($pedidos)): ?>
+					<div class="d-flex align-items-center justify-content-end gap-2 mb-3">
+						<i class="bi bi-funnel text-primary" aria-hidden="true"></i>
+						<div class="btn-group btn-group-sm" role="group" aria-label="Filtrar reservas por estado">
+							<button type="button" class="btn btn-outline-primary filtro-reservas active" data-filtro="todas" aria-pressed="true">Todas</button>
+							<button type="button" class="btn btn-outline-primary filtro-reservas" data-filtro="pagada" aria-pressed="false">Pagadas</button>
+							<button type="button" class="btn btn-outline-primary filtro-reservas" data-filtro="sin_pagar" aria-pressed="false">Sin pagar</button>
+						</div>
+					</div>
+				<?php endif; ?>
 
 				<?php if ($errorPedidos === null && $totalPedidos > 0): ?>
 					<p class="text-muted mb-3">
@@ -111,7 +171,7 @@ $sinPagar = $totalPedidos - $pagadas;
 					</p>
 				<?php else: ?>
 					<div class="table-responsive">
-						<table class="table table-hover align-middle tabla-compras mb-0">
+						<table class="table table-hover align-middle tabla-compras mb-0" id="tablaReservas">
 							<thead class="table-light">
 								<tr>
 									<th>N°</th>
@@ -170,7 +230,7 @@ $sinPagar = $totalPedidos - $pagadas;
 										'direccionFiscal'  => $pedido['nDireccion'] ?? '',
 									];
 									?>
-									<tr>
+									<tr data-estado="<?= $estaPagada ? 'pagada' : 'sin_pagar' ?>">
 										<td><?= $i + 1 ?></td>
 										<td class="text-capitalize">
 											<?php if ($url !== ''): ?>
@@ -208,6 +268,148 @@ $sinPagar = $totalPedidos - $pagadas;
 						</table>
 					</div>
 				<?php endif; ?>
+							</div>
+						</div>
+					</div>
+
+					<!-- Mis cupones -->
+					<div class="card panel-card mb-3">
+						<div class="card-header p-0 border-0">
+							<button class="btn panel-toggle w-100 d-flex align-items-center justify-content-between p-3" type="button"
+								data-bs-toggle="collapse" data-bs-target="#collapseCupones"
+								aria-expanded="false" aria-controls="collapseCupones">
+								<span class="d-flex align-items-center gap-3">
+									<span class="icono-auth"><i class="bi bi-ticket-perforated"></i></span>
+									<span class="h5 fw-bold mb-0">Mis cupones</span>
+								</span>
+								<i class="bi bi-chevron-down toggle-icon"></i>
+							</button>
+						</div>
+						<div id="collapseCupones" class="collapse" data-bs-parent="#acordeonPanel">
+							<div class="card-body pt-0">
+								<p class="text-muted mb-0">Aquí se mostrarán los cupones y promociones disponibles para tus próximas reservas.</p>
+							</div>
+						</div>
+					</div>
+
+					<!-- Datos personales -->
+					<div class="card panel-card mb-3">
+						<div class="card-header p-0 border-0">
+							<button class="btn panel-toggle w-100 d-flex align-items-center justify-content-between p-3" type="button"
+								data-bs-toggle="collapse" data-bs-target="#collapseDatos"
+								aria-expanded="<?= $abrirDatos ? 'true' : 'false' ?>" aria-controls="collapseDatos">
+								<span class="d-flex align-items-center gap-3">
+									<span class="icono-auth"><i class="bi bi-person-vcard"></i></span>
+									<span class="h5 fw-bold mb-0">Datos personales</span>
+								</span>
+								<i class="bi bi-chevron-down toggle-icon"></i>
+							</button>
+						</div>
+						<div id="collapseDatos" class="collapse <?= $abrirDatos ? 'show' : '' ?>" data-bs-parent="#acordeonPanel">
+							<div class="card-body pt-0">
+								<?php if ($datosOk !== null): ?>
+									<div class="alert alert-success d-flex align-items-center gap-2 py-2" role="alert">
+										<i class="bi bi-check-circle-fill"></i>
+										<div><?= htmlspecialchars($datosOk) ?></div>
+									</div>
+								<?php endif; ?>
+								<?php if ($datosError !== null): ?>
+									<div class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert">
+										<i class="bi bi-exclamation-triangle-fill"></i>
+										<div><?= htmlspecialchars($datosError) ?></div>
+									</div>
+								<?php endif; ?>
+
+								<?php if ($proveedor === 'google'): ?>
+									<div class="alert alert-light border d-flex align-items-center gap-2 py-2 mb-3" role="note">
+										<i class="bi bi-google text-primary"></i>
+										<div>Tus datos provienen de tu cuenta de Google. Para modificarlos, actualízalos directamente en tu cuenta de Google.</div>
+									</div>
+								<?php endif; ?>
+
+								<div id="datosLectura" class="<?= $modoEdicionDatos ? 'd-none' : '' ?>">
+									<div class="row g-3">
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">Nombres</span>
+											<span class="fw-semibold text-capitalize"><?= htmlspecialchars(trim($nombres) !== '' ? $nombres : '—') ?></span>
+										</div>
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">Apellidos</span>
+											<span class="fw-semibold text-capitalize"><?= htmlspecialchars(trim($apellidos) !== '' ? $apellidos : '—') ?></span>
+										</div>
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">Correo</span>
+											<span class="fw-semibold"><?= htmlspecialchars($correo) ?></span>
+										</div>
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">DNI</span>
+											<span class="fw-semibold text-capitalize"><?= htmlspecialchars($dniMostrar) ?></span>
+										</div>
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">Fecha de nacimiento</span>
+											<span class="fw-semibold text-capitalize"><?= htmlspecialchars($fechaNacMostrar) ?></span>
+										</div>
+										<div class="col-sm-6">
+											<span class="text-muted small d-block">País / Nacionalidad</span>
+											<span class="fw-semibold text-capitalize"><?= htmlspecialchars($paisNacMostrar) ?></span>
+										</div>
+									</div>
+									<?php if ($proveedor === 'local'): ?>
+										<div class="mt-3">
+											<button type="button" class="btn btn-outline-primary btn-sm" id="btnEditarDatos">
+												<i class="bi bi-pencil-square me-1"></i>Actualizar datos
+											</button>
+										</div>
+									<?php endif; ?>
+								</div>
+
+								<?php if ($proveedor === 'local'): ?>
+									<form action="php/actualizar_datos.php" method="post" id="formDatosPersonales" class="mt-1 <?= $modoEdicionDatos ? '' : 'd-none' ?>">
+										<div class="row g-3">
+											<div class="col-sm-6">
+												<label for="datosNombres" class="form-label">Nombres</label>
+												<input type="text" class="form-control text-capitalize" id="datosNombres" name="nombres" maxlength="100" required value="<?= htmlspecialchars($formNombres) ?>">
+											</div>
+											<div class="col-sm-6">
+												<label for="datosApellidos" class="form-label">Apellidos</label>
+												<input type="text" class="form-control text-capitalize" id="datosApellidos" name="apellidos" maxlength="100" required value="<?= htmlspecialchars($formApellidos) ?>">
+											</div>
+											<div class="col-sm-6">
+												<label for="datosDni" class="form-label">DNI</label>
+												<?php if ($dniBloqueado): ?>
+													<input type="text" class="form-control" id="datosDni" value="<?= htmlspecialchars($dni) ?>" disabled>
+													<div class="form-text">El DNI ya está registrado y no se puede modificar.</div>
+												<?php else: ?>
+													<input type="text" class="form-control" id="datosDni" name="dni" maxlength="20" value="<?= htmlspecialchars($formDni) ?>" placeholder="Ingresa tu DNI">
+													<div class="form-text"><?= trim($dni) === '' ? 'Puedes asignar tu DNI.' : 'Puedes actualizar tu DNI.' ?></div>
+												<?php endif; ?>
+											</div>
+											<div class="col-sm-6">
+												<label for="datosFechaNacimiento" class="form-label">Fecha de nacimiento</label>
+												<input type="date" class="form-control" id="datosFechaNacimiento" name="fecha_nacimiento" value="<?= htmlspecialchars($formFechaNacimiento) ?>">
+											</div>
+											<div class="col-sm-6">
+												<label for="datosPaisNacionalidad" class="form-label">País / Nacionalidad</label>
+												<input type="text" class="form-control text-capitalize" id="datosPaisNacionalidad" name="pais_nacionalidad" maxlength="100" value="<?= htmlspecialchars($formPaisNacionalidad) ?>" placeholder="Ej. Perú / Peruana">
+											</div>
+										</div>
+										<div class="d-flex gap-2 mt-3">
+											<button type="submit" class="btn btn-primary btn-sm">
+												<i class="bi bi-save me-1"></i>Guardar cambios
+											</button>
+											<button type="button" class="btn btn-outline-secondary btn-sm" id="btnCancelarEdicionDatos">Cancelar</button>
+										</div>
+									</form>
+								<?php endif; ?>
+							</div>
+						</div>
+					</div>
+
+					<div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-0" role="alert">
+						<i class="bi bi-info-circle-fill"></i>
+						<div>Actualiza tus datos para acceder a cupones con descuentos.</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -225,6 +427,12 @@ $sinPagar = $totalPedidos - $pagadas;
 		</div>
 	</div>
 
+	<script>
+		(function() {
+			localStorage.setItem('user_correo', <?= json_encode((string) ($_SESSION['cuenta_correo'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>);
+			localStorage.setItem('user_id', <?= json_encode((int) ($_SESSION['cuenta_id'] ?? 0)) ?>);
+		})();
+	</script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 	<script>
 		(function() {
@@ -331,6 +539,50 @@ $sinPagar = $totalPedidos - $pagadas;
 					modal.show();
 				});
 			});
+		})();
+	</script>
+	<script>
+		(function() {
+			var botones = document.querySelectorAll('.filtro-reservas');
+			var tabla = document.getElementById('tablaReservas');
+			if (!botones.length || !tabla) return;
+			var filas = Array.prototype.slice.call(tabla.querySelectorAll('tbody tr'));
+			botones.forEach(function(boton) {
+				boton.addEventListener('click', function() {
+					var filtro = boton.getAttribute('data-filtro');
+					botones.forEach(function(b) {
+						var activo = b === boton;
+						b.classList.toggle('active', activo);
+						b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+					});
+					filas.forEach(function(fila) {
+						var estado = fila.getAttribute('data-estado');
+						fila.style.display = (filtro === 'todas' || estado === filtro) ? '' : 'none';
+					});
+				});
+			});
+		})();
+	</script>
+	<script>
+		(function() {
+			var btnEditar = document.getElementById('btnEditarDatos');
+			var btnCancelar = document.getElementById('btnCancelarEdicionDatos');
+			var form = document.getElementById('formDatosPersonales');
+			var lectura = document.getElementById('datosLectura');
+			if (!form || !lectura) return;
+			if (btnEditar) {
+				btnEditar.addEventListener('click', function() {
+					lectura.classList.add('d-none');
+					form.classList.remove('d-none');
+				});
+			}
+			if (btnCancelar) {
+				btnCancelar.addEventListener('click', function() {
+					form.reset();
+					form.classList.add('d-none');
+					lectura.classList.remove('d-none');
+				});
+			}
 		})();
 	</script>
 </body>

@@ -61,12 +61,12 @@ unset($_SESSION['error_perfil']);
                 <form action="php/guardar_perfil.php" method="post" autocomplete="off">
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
-                            <label for="apellidos" class="form-label">Apellidos</label>
-                            <input type="text" class="form-control" id="apellidos" name="apellidos" required>
-                        </div>
-                        <div class="col-12 col-sm-6">
                             <label for="nombres" class="form-label">Nombres</label>
                             <input type="text" class="form-control" id="nombres" name="nombres" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="apellidos" class="form-label">Apellidos</label>
+                            <input type="text" class="form-control" id="apellidos" name="apellidos" required>
                         </div>
                     </div>
 
@@ -81,5 +81,11 @@ unset($_SESSION['error_perfil']);
             </div>
         </div>
     </div>
+    <script>
+        (function() {
+            localStorage.setItem('user_correo', <?= json_encode((string) ($_SESSION['cuenta_correo'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>);
+            localStorage.setItem('user_id', <?= json_encode((int) ($_SESSION['cuenta_id'] ?? 0)) ?>);
+        })();
+    </script>
 </body>
 </html>

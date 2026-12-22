@@ -38,16 +38,10 @@ unset($_SESSION['error_login'], $_SESSION['old_login']);
         <div class="card card-auth w-100" style="max-width: 460px;">
             <div class="card-body p-4 p-md-5">
 
-                <!-- Cabecera: título + link a registro -->
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="icono-auth"><i class="bi bi-box-arrow-in-right"></i></div>
-                        <h1 class="h4 fw-bold mb-0">Inicia sesión</h1>
-                    </div>
-                    <span class="small text-muted pt-1">
-                        ¿No tienes cuenta?
-                        <a href="https://grupoeuroandino.com/registro-panel/" target="_top" class="fw-semibold text-decoration-none">Regístrate</a>
-                    </span>
+                <!-- Cabecera: título -->
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="icono-auth"><i class="bi bi-box-arrow-in-right"></i></div>
+                    <h1 class="h4 fw-bold mb-0">Inicia sesión</h1>
                 </div>
 
                 <?php if ($error): ?>
@@ -69,8 +63,14 @@ unset($_SESSION['error_login'], $_SESSION['old_login']);
                         <input type="password" class="form-control" id="password" name="password" required>
                     </div>
 
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i class="bi bi-unlock me-1"></i> Entrar
+                    </button>
+                </form>
 
                 <div class="divisor-o">o</div>
+
+                <p class="text-center text-muted small mb-3">Si lo deseas ingresa con tu cuenta de Google</p>
 
                 <div id="googleError" class="alert alert-danger d-none py-2" role="alert"></div>
 
@@ -83,12 +83,19 @@ unset($_SESSION['error_login'], $_SESSION['old_login']);
                     </svg>
                     Continuar con Google
                 </button>
-                    <button type="submit" class="btn btn-primary w-100 mt-2">
-                        <i class="bi bi-unlock me-1"></i> Entrar
-                    </button>
-                </form>
+
+                <div class="text-center mt-4">
+                    <span class="small text-muted">¿No tienes cuenta?</span>
+                    <a href="https://grupoeuroandino.com/registro-panel/" target="_top" class="btn btn-outline-primary w-100 mt-2">
+                        <i class="bi bi-person-plus me-1"></i> Crear cuenta
+                    </a>
+                </div>
             </div>
         </div>
     </div>
+    <script>
+        localStorage.removeItem('user_correo');
+        localStorage.removeItem('user_id');
+    </script>
 </body>
 </html>

@@ -38,6 +38,15 @@ function descuentoPorAlcanceTour($db, $tour, $promos = null){
 		elseif ($promo['alcance'] == 'ciudad' && !empty($promo['ciudad']) && stripos($contenido['destino'] ?? '', $promo['ciudad']) !== false) $match = true;
 		elseif ($promo['alcance'] == 'tours' && ($tour['tipo'] ?? 0) == 1) $match = true;
 		elseif ($promo['alcance'] == 'paquetes' && ($tour['tipo'] ?? 0) == 2) $match = true;
+		elseif ($promo['alcance'] == 'viaje_de_promocion') {
+			$categorias = $contenido['categorias'] ?? [];
+			if (is_string($categorias)) $categorias = json_decode($categorias, true) ?: [];
+			foreach ((array)$categorias as $categoria) {
+				$idCategoria = is_array($categoria) ? ($categoria['idCategoria'] ?? $categoria['id'] ?? null) : $categoria;
+				if ($idCategoria !== null && intval($idCategoria) === 38) { $match = true; break; }
+			}
+		}
+		elseif ($promo['alcance'] == 'half_day' && ($tour['tipo'] ?? 0) == 1 && isset($contenido['duracion']) && intval($contenido['duracion']) === 1) $match = true;
 
 		if ($match) {
 			return [

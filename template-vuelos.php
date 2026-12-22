@@ -170,11 +170,11 @@ function reserva_vuelos_formulario() {
 
 // Items de equipaje que se pueden combinar; "Sin equipaje" es exclusivo.
 $vlo_equipajes = [
-	['nombre' => 'Sin equipaje', 'icono' => 'icofont-ban'],
-	['nombre' => 'Equipaje de mano', 'icono' => 'icofont-briefcase'],
-	['nombre' => 'Mochila', 'icono' => 'icofont-baby-backpack'],
-	['nombre' => 'Equipaje facturado hasta 23 kg', 'icono' => 'icofont-luggage'],
-	['nombre' => 'Equipaje facturado hasta 32 kg', 'icono' => 'icofont-luggage'],
+	
+	['nombre' => 'Artículo personal: 1 mochila o 1 bolso bajo el asiento.', 'icono' => 'icofont-briefcase'],
+	['nombre' => 'Equipaje de mano (10 kg): 1 maleta pequeña de 10 kg + 1 artículo personal. Ambos suben a cabina.', 'icono' => 'icofont-baby-backpack'],
+	['nombre' => 'Equipaje de bodega (23 kg): 1 maleta de bodega de 23 kg + 1 artículo personal en cabina.', 'icono' => 'icofont-luggage'],
+	['nombre' => 'Equipaje extra (+ de 23 kg): 2 maletas de bodega (hasta 23 kg c/u) o 1 maleta con sobrepeso (24 a 32 kg) + 1 artículo personal en cabina.', 'icono' => 'icofont-luggage'],
 ];
 
 ob_start();

@@ -38,16 +38,10 @@ unset($_SESSION['error_registro'], $_SESSION['old_registro']);
         <div class="card card-auth w-100" style="max-width: 520px;">
             <div class="card-body p-4 p-md-5">
 
-                <!-- Cabecera: título + link a login -->
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="icono-auth"><i class="bi bi-person-plus"></i></div>
-                        <h1 class="h4 fw-bold mb-0">Registro de cuenta</h1>
-                    </div>
-                    <span class="small text-muted pt-1">
-                        ¿Ya tienes tu cuenta?
-                        <a href="https://grupoeuroandino.com/login-panel/" target="_top" class="fw-semibold text-decoration-none">Inicia sesión</a>
-                    </span>
+                <!-- Cabecera: título -->
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="icono-auth"><i class="bi bi-person-plus"></i></div>
+                    <h1 class="h4 fw-bold mb-0">Registro de cuenta</h1>
                 </div>
 
                 <?php if ($error): ?>
@@ -60,14 +54,14 @@ unset($_SESSION['error_registro'], $_SESSION['old_registro']);
                 <form action="php/registrar.php" method="post" autocomplete="off">
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
-                            <label for="apellidos" class="form-label">Apellidos</label>
-                            <input type="text" class="form-control" id="apellidos" name="apellidos"
-                                   value="<?= htmlspecialchars($old['apellidos']) ?>" required>
-                        </div>
-                        <div class="col-12 col-sm-6">
                             <label for="nombres" class="form-label">Nombres</label>
                             <input type="text" class="form-control" id="nombres" name="nombres"
                                    value="<?= htmlspecialchars($old['nombres']) ?>" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="apellidos" class="form-label">Apellidos</label>
+                            <input type="text" class="form-control" id="apellidos" name="apellidos"
+                                   value="<?= htmlspecialchars($old['apellidos']) ?>" required>
                         </div>
                         <div class="col-12">
                             <label for="correo" class="form-label">Correo</label>
@@ -85,8 +79,14 @@ unset($_SESSION['error_registro'], $_SESSION['old_registro']);
                         </div>
                     </div>
 
+                    <button type="submit" class="btn btn-primary w-100 mt-4">
+                        <i class="bi bi-person-check me-1"></i> Crear cuenta
+                    </button>
+                </form>
 
                 <div class="divisor-o">o</div>
+
+                <p class="text-center text-muted small mb-3">Si lo deseas regístrate con tu cuenta de Google</p>
 
                 <div id="googleError" class="alert alert-danger d-none py-2" role="alert"></div>
 
@@ -99,10 +99,13 @@ unset($_SESSION['error_registro'], $_SESSION['old_registro']);
                     </svg>
                     Continuar con Google
                 </button>
-                    <button type="submit" class="btn btn-primary w-100 mt-4">
-                        <i class="bi bi-person-check me-1"></i> Crear cuenta
-                    </button>
-                </form>
+
+                <div class="text-center mt-4">
+                    <span class="small text-muted">¿Ya tienes tu cuenta?</span>
+                    <a href="https://grupoeuroandino.com/login-panel/" target="_top" class="btn btn-outline-primary w-100 mt-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión
+                    </a>
+                </div>
             </div>
         </div>
     </div>
