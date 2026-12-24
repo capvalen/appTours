@@ -85,6 +85,41 @@ foreach ($pedidos as $p) {
 	}
 }
 $sinPagar = $totalPedidos - $pagadas;
+
+// Cupones disponibles para el cliente
+$cuponesCliente = [];
+$errorCupones = null;
+$rutaFuncionesCupones = null;
+foreach ([__DIR__ . '/../api/funcionesCupones.php', __DIR__ . '/api/funcionesCupones.php'] as $ruta) {
+	if (is_file($ruta)) {
+		$rutaFuncionesCupones = $ruta;
+		break;
+	}
+}
+if ($rutaFuncionesCupones !== null) {
+	require_once $rutaFuncionesCupones;
+	try {
+		$cuponesCliente = cuponesParaDashboard($db, [
+			'id' => (int) ($_SESSION['cuenta_id'] ?? 0),
+			'correo' => $correo,
+			'dni' => $dni,
+			'fecha_nacimiento' => $fechaNacimiento,
+			'nombres' => $nombres,
+			'apellidos' => $apellidos,
+		]);
+	} catch (Throwable $e) {
+		$errorCupones = 'No se pudieron cargar tus cupones.';
+	}
+} else {
+	$errorCupones = 'No se encontró el módulo de cupones.';
+}
+$hayRequiereDatos = false;
+foreach ($cuponesCliente as $cc) {
+	if (($cc['estado'] ?? '') === 'requiere_datos') {
+		$hayRequiereDatos = true;
+		break;
+	}
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -287,7 +322,66 @@ $sinPagar = $totalPedidos - $pagadas;
 						</div>
 						<div id="collapseCupones" class="collapse" data-bs-parent="#acordeonPanel">
 							<div class="card-body pt-0">
-								<p class="text-muted mb-0">Aquí se mostrarán los cupones y promociones disponibles para tus próximas reservas.</p>
+								<?php if ($errorCupones !== null): ?>
+									<div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-0" role="alert">
+										<i class="bi bi-exclamation-triangle-fill"></i>
+										<div><?= htmlspecialchars($errorCupones) ?></div>
+									</div>
+								<?php elseif (empty($cuponesCliente)): ?>
+									<p class="text-muted mb-0">No tienes cupones disponibles por el momento.</p>
+								<?php else: ?>
+									<div class="row g-3">
+										<?php foreach ($cuponesCliente as $cupon): ?>
+											<?php
+											$estadoCupon = $cupon['estado'] ?? '';
+											$estados = [
+												'disponible' => ['Disponible', 'bg-success'],
+												'usado' => ['Usado', 'bg-secondary'],
+												'proximamente' => ['Próximamente', 'bg-warning text-dark'],
+												'requiere_datos' => ['Requiere datos', 'bg-info text-dark'],
+											];
+											$estadoInfo = $estados[$estadoCupon] ?? ['—', 'bg-light text-dark'];
+											$tiposCupon = [
+												'bienvenida' => 'Bienvenido',
+												'cumpleanos' => 'Cumpleaños',
+												'evento' => 'Evento',
+												'asignado' => 'Cliente específico',
+											];
+											$tipoCuponTexto = $tiposCupon[$cupon['tipo'] ?? ''] ?? 'Cupón';
+											$valorDescuento = (float) ($cupon['valor_descuento'] ?? 0);
+											$descuentoCuponTexto = (($cupon['tipo_descuento'] ?? '') === 'porcentaje')
+												? rtrim(rtrim(number_format($valorDescuento, 2, '.', ''), '0'), '.') . '%'
+												: 'S/ ' . number_format($valorDescuento, 2);
+											?>
+											<div class="col-12 col-md-6">
+												<div class="border rounded-3 p-3 h-100 bg-light">
+													<div class="d-flex justify-content-between align-items-start gap-2">
+														<div>
+															<span class="badge bg-secondary-subtle text-secondary-emphasis"><?= htmlspecialchars($tipoCuponTexto) ?></span>
+															<h6 class="fw-bold mt-2 mb-1 text-capitalize"><?= htmlspecialchars($cupon['nombre']) ?></h6>
+															<span class="badge bg-success-subtle text-success-emphasis"><?= htmlspecialchars($descuentoCuponTexto) ?></span>
+														</div>
+														<span class="badge <?= $estadoInfo[1] ?>"><?= htmlspecialchars($estadoInfo[0]) ?></span>
+													</div>
+													<div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+														<code class="px-2 py-1 rounded bg-white border text-uppercase"><?= htmlspecialchars($cupon['codigo']) ?></code>
+														<?php if ($estadoCupon !== 'requiere_datos'): ?>
+															<button type="button" class="btn btn-sm btn-outline-secondary btn-copiar-cupon" data-codigo="<?= htmlspecialchars($cupon['codigo'], ENT_QUOTES, 'UTF-8') ?>">
+																<i class="bi bi-clipboard me-1"></i><span class="texto-copiar">Copiar código</span>
+															</button>
+														<?php endif; ?>
+														<?php if ($estadoCupon === 'requiere_datos'): ?>
+															<button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#collapseDatos">
+																<i class="bi bi-pencil-square me-1"></i>Actualizar mis datos
+															</button>
+														<?php endif; ?>
+													</div>
+													<p class="small text-muted mt-2 mb-1"><?= htmlspecialchars($cupon['mensaje'] ?? '') ?></p>
+												</div>
+											</div>
+										<?php endforeach; ?>
+									</div>
+								<?php endif; ?>
 							</div>
 						</div>
 					</div>
@@ -405,10 +499,12 @@ $sinPagar = $totalPedidos - $pagadas;
 						</div>
 					</div>
 
+					<?php if ($hayRequiereDatos): ?>
 					<div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-0" role="alert">
 						<i class="bi bi-info-circle-fill"></i>
 						<div>Actualiza tus datos para acceder a cupones con descuentos.</div>
 					</div>
+					<?php endif; ?>
 				</div>
 			</div>
 		</div>
@@ -583,6 +679,51 @@ $sinPagar = $totalPedidos - $pagadas;
 					lectura.classList.remove('d-none');
 				});
 			}
+		})();
+	</script>
+	<script>
+		(function() {
+			function copiarTexto(texto) {
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					return navigator.clipboard.writeText(texto);
+				}
+				return new Promise(function(resolve, reject) {
+					try {
+						var ta = document.createElement('textarea');
+						ta.value = texto;
+						ta.style.position = 'fixed';
+						ta.style.opacity = '0';
+						document.body.appendChild(ta);
+						ta.focus();
+						ta.select();
+						document.execCommand('copy');
+						document.body.removeChild(ta);
+						resolve();
+					} catch (e) {
+						reject(e);
+					}
+				});
+			}
+			document.querySelectorAll('.btn-copiar-cupon').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					var codigo = btn.getAttribute('data-codigo') || '';
+					var span = btn.querySelector('.texto-copiar');
+					copiarTexto(codigo).then(function() {
+						if (span) {
+							span.textContent = '¡Copiado!';
+							setTimeout(function() { span.textContent = 'Copiar código'; }, 1600);
+						}
+						btn.classList.add('btn-success');
+						btn.classList.remove('btn-outline-secondary');
+						setTimeout(function() {
+							btn.classList.remove('btn-success');
+							btn.classList.add('btn-outline-secondary');
+						}, 1600);
+					}).catch(function() {
+						alert('No se pudo copiar el código.');
+					});
+				});
+			});
 		})();
 	</script>
 </body>

@@ -50,8 +50,206 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			<li class="nav-item" role="presentation">
 				<button class="nav-link" id="promos-tab" data-bs-toggle="tab" data-bs-target="#promos" type="button" role="tab" aria-controls="promos" aria-selected="false">Promociones</button>
 			</li>			
+			<li class="nav-item" role="presentation">
+				<button class="nav-link" id="cupones-tab" data-bs-toggle="tab" data-bs-target="#cupones" type="button" role="tab" aria-controls="cupones" aria-selected="false">Cupones</button>
+			</li>
 		</ul>
 		<div class="tab-content" id="myTabContent">
+			<div class="tab-pane fade" id="cupones" role="tabpanel" aria-labelledby="cupones-tab">
+				<div class="container-fluid py-4 px-4">
+					<div class="row g-4">
+						<div class="col-lg-4 col-md-5">
+							<div class="card h-100">
+								<div class="card-body p-4">
+									<form id="cuponForm" onsubmit="return guardarCupon(event)" novalidate>
+										<div class="mb-3">
+											<label for="codigoCupon" class="form-label"><i class="icofont-ticket me-1"></i>Código</label>
+											<input type="text" class="form-control text-uppercase" id="codigoCupon" placeholder="Ej. AÑONUEVO27" maxlength="50" autocomplete="off" spellcheck="false" oninput="this.value=this.value.replace(/\s+/g,'')" required>
+											<div class="form-text">Se usará como clave de desbloqueo en el carrito.</div>
+											<div class="invalid-feedback">Ingresa un código válido.</div>
+										</div>
+										<div class="mb-3">
+											<label for="nombreCupon" class="form-label"><i class="icofont-tag me-1"></i>Nombre</label>
+											<input type="text" class="form-control" id="nombreCupon" placeholder="Ej. Año Nuevo 2027" maxlength="100" required>
+											<div class="invalid-feedback">Ingresa un nombre válido.</div>
+										</div>
+										<div class="mb-3">
+											<label for="tipoCupon" class="form-label"><i class="icofont-list me-1"></i>Tipo de cupón</label>
+											<select class="form-select" id="tipoCupon" required>
+												<option value="" selected disabled>Selecciona el tipo...</option>
+												<option value="bienvenida">Bienvenido</option>
+												<option value="cumpleanos">Cumpleaños</option>
+												<option value="evento">Evento</option>
+												<option value="asignado">Cliente específico</option>
+											</select>
+											<div class="invalid-feedback">Selecciona un tipo de cupón.</div>
+										</div>
+										<div class="row g-2 mb-3">
+											<div class="col-7">
+												<label for="tipoDescuentoCupon" class="form-label"><i class="icofont-cash-coin me-1"></i>Descuento</label>
+												<select class="form-select" id="tipoDescuentoCupon" required>
+													<option value="porcentaje">Porcentaje (%)</option>
+													<option value="monto">Monto fijo (S/)</option>
+												</select>
+											</div>
+											<div class="col-5">
+												<label for="valorCupon" class="form-label">Valor</label>
+												<div class="input-group">
+													<input type="number" class="form-control" id="valorCupon" min="0" step="0.01" placeholder="0.00" required>
+													<span class="input-group-text" id="simboloCupon">%</span>
+												</div>
+											</div>
+										</div>
+										<div id="grupoFechasCupon" class="d-none">
+											<div class="row g-2 mb-2">
+												<div class="col-6">
+													<label for="inicioCupon" class="form-label">Fecha de inicio</label>
+													<input type="date" class="form-control" id="inicioCupon">
+												</div>
+												<div class="col-6">
+													<label for="finCupon" class="form-label">Fecha de fin</label>
+													<input type="date" class="form-control" id="finCupon">
+												</div>
+											</div>
+										</div>
+										<div id="grupoCumpleCupon" class="d-none">
+											<div class="row g-2 mb-2">
+												<div class="col-6">
+													<label for="diasAntesCupon" class="form-label">Días antes</label>
+													<input type="number" class="form-control" id="diasAntesCupon" value="15" min="0" max="365">
+												</div>
+												<div class="col-6">
+													<label for="diasDespuesCupon" class="form-label">Días después</label>
+													<input type="number" class="form-control" id="diasDespuesCupon" value="15" min="0" max="365">
+												</div>
+											</div>
+										</div>
+										<div id="grupoAsignadoCupon" class="d-none">
+											<div class="alert alert-info py-2 px-3 small mb-2">
+												<i class="icofont-info-circle me-1"></i>Opcional: anexar el cupón a un cliente por correo o DNI. Se enviará un correo con el código.
+											</div>
+											<div class="mb-2">
+												<label for="correoAsignadoCupon" class="form-label">Correo del cliente</label>
+												<input type="email" class="form-control" id="correoAsignadoCupon" placeholder="cliente@correo.com">
+											</div>
+											<div class="mb-2">
+												<label for="dniAsignadoCupon" class="form-label">DNI del cliente</label>
+												<input type="text" class="form-control" id="dniAsignadoCupon" placeholder="12345678" maxlength="20">
+											</div>
+										</div>
+										<div class="d-grid gap-2">
+											<button type="submit" class="btn btn-primary" id="btnGuardarCupon">
+												<i class="icofont-plus me-1"></i><span id="btnGuardarCuponTexto">Agregar Cupón</span>
+											</button>
+											<button type="button" class="btn btn-outline-secondary d-none" id="btnCancelarEdicionCupon" onclick="cancelarEdicionCupon()">
+												<i class="icofont-close me-1"></i>Cancelar edición
+											</button>
+										</div>
+									</form>
+								</div>
+							</div>
+						</div>
+						<div class="col-lg-8 col-md-7">
+							<div class="table-container h-100">
+								<div class="card-header d-flex justify-content-between align-items-center">
+									<span><i class="bi bi-ticket-perforated me-2"></i>Cupones Registrados</span>
+									<span class="badge bg-white text-primary" id="contadorCupones">0 registros</span>
+								</div>
+								<div class="table-responsive">
+									<table class="table table-hover mb-0" id="tablaCupones">
+										<thead>
+											<tr>
+												<th>N°</th>
+												<th style="min-width:160px;">Código / Nombre</th>
+												<th>Tipo</th>
+												<th>Descuento</th>
+												<th style="min-width:150px;">Vigencia</th>
+												<th>Activo</th>
+												<th class="text-center">Asignados</th>
+												<th class="text-center">Acciones</th>
+											</tr>
+										</thead>
+										<tbody id="tbodyCupones"></tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="row g-4 mt-3">
+						<div class="col-12">
+							<div class="card">
+								<div class="card-header d-flex align-items-center gap-2">
+									<i class="bi bi-lightbulb"></i><span>Ideas para otros tipos de cupones</span>
+								</div>
+								<div class="card-body">
+									<div class="row g-2">
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Fidelidad</strong><div class="small text-muted">Tras N compras pagadas.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Referidos</strong><div class="small text-muted">Cupón para quien invita y/o para el amigo.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Grupo / familia</strong><div class="small text-muted">Por N viajeros o compra mínima.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Recuperación de carrito abandonado</strong><div class="small text-muted">Para clientes que iniciaron una reserva y no pagaron.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Reseña / encuesta post-viaje</strong><div class="small text-muted">Recompensa por calificar el servicio.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>Aniversario de primera compra</strong><div class="small text-muted">Incentivo de recompra.</div></div>
+										</div>
+										<div class="col-md-4">
+											<div class="border rounded p-2 h-100"><strong>VIP / cliente frecuente</strong><div class="small text-muted">Por monto acumulado de compras.</div></div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal fade" id="modalAsignarCupon" tabindex="-1" aria-labelledby="modalAsignarCuponTitulo" aria-hidden="true">
+					<div class="modal-dialog modal-dialog-centered">
+						<div class="modal-content">
+							<form id="formAsignarCupon" onsubmit="return asignarCupon(event)">
+								<div class="modal-header">
+									<h5 class="modal-title" id="modalAsignarCuponTitulo">Asignar cupón a cliente</h5>
+									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+								</div>
+								<div class="modal-body">
+									<input type="hidden" id="cuponIdAsignar">
+									<div class="mb-3">
+										<label for="nombreCuponAsignar" class="form-label fw-semibold">Cupón a aplicar:</label>
+										<input type="text" class="form-control bg-light" id="nombreCuponAsignar" readonly tabindex="-1">
+									</div>
+									<div class="mb-3">
+										<label for="codigoCuponAsignar" class="form-label fw-semibold">Código de Cupón:</label>
+										<input type="text" class="form-control bg-light text-uppercase fw-bold" id="codigoCuponAsignar" readonly tabindex="-1">
+									</div>
+									<div class="alert alert-info py-2 px-3 small mb-3">
+										<i class="icofont-info-circle me-1"></i>Asigne un cupón con su correo o su DNI del Cliente.
+									</div>
+									<div class="mb-3">
+										<label for="correoModalAsignar" class="form-label">Correo del cliente</label>
+										<input type="email" class="form-control" id="correoModalAsignar" placeholder="cliente@correo.com">
+									</div>
+									<div class="mb-3">
+										<label for="dniModalAsignar" class="form-label">DNI del cliente</label>
+										<input type="text" class="form-control" id="dniModalAsignar" maxlength="20" placeholder="12345678">
+									</div>
+									<div id="asignadosListaCupon" class="small mb-2"></div>
+								</div>
+								<div class="modal-footer">
+									<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+									<button type="submit" class="btn btn-primary"><i class="icofont-check-circled me-1"></i>Asignar y notificar</button>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
 			<div class="tab-pane fade show active p-3" id="lateral" role="tabpanel" aria-labelledby="lateral-tab">
 				<div class="row ">
 					<div class="col-6">
@@ -410,6 +608,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 	<script src="./configuracion.js?v=1.0"></script>
 	<script>
 		var quill, quillBajo, comision, dolar, descuentosData = [], editandoId = null;
+		var cuponesData = [], editandoCuponId = null;
 		var toolBarOptions = [
 			[{ 'header': [false, 2, 3, 4, 5] }],
 				//[{ 'size': ['small', false, 'large'] }],
@@ -771,6 +970,303 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 	function fechaLatam(fecha){
 		return( moment(fecha, 'YYYY-MM-DD').format('DD/MM/YYYY') )
 	}
+	function escCupon(valor){
+		return String(valor === null || valor === undefined ? '' : valor).replace(/[&<>"']/g, function(c){
+			return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+		});
+	}
+	function tipoCuponEtiqueta(tipo){
+		if(tipo === 'cumpleanos') return 'Cumpleaños';
+		if(tipo === 'evento') return 'Evento';
+		if(tipo === 'asignado') return 'Cliente específico';
+		if(tipo === 'bienvenida') return 'Bienvenido';
+		return tipo || '';
+	}
+	function descuentoCuponEtiqueta(c){
+		let valor = parseFloat(c.valor_descuento) || 0;
+		return c.tipo_descuento === 'porcentaje' ? (valor + '%') : ('S/ ' + valor.toFixed(2));
+	}
+	function vigenciaCuponTexto(c){
+		if(c.tipo === 'cumpleanos') return '±' + (c.dias_antes ?? 15) + '/' + (c.dias_despues ?? 15) + ' días del cumpleaños';
+		if(c.tipo === 'bienvenida') return 'Ilimitado';
+		if(c.inicio && c.fin) return fechaLatam(c.inicio) + ' - ' + fechaLatam(c.fin);
+		if(c.inicio) return 'Desde ' + fechaLatam(c.inicio);
+		if(c.fin) return 'Hasta ' + fechaLatam(c.fin);
+		return 'Sin fecha límite';
+	}
+	async function listarCupones(){
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', { pedir: 'listar' });
+			let data = Array.isArray(resp.data) ? resp.data : [];
+			cuponesData = data;
+			let tbody = document.getElementById('tbodyCupones');
+			let contador = document.getElementById('contadorCupones');
+			if(!tbody) return;
+			if(data.length > 0){
+				tbody.innerHTML = data.map((c, i) => {
+					let asignados = Array.isArray(c.asignados) ? c.asignados : [];
+					let asignadosHtml = asignados.length;
+					return `<tr>
+						<td>${i+1}</td>
+						<td><strong>${escCupon(c.codigo)}</strong><small class="d-block text-muted">${escCupon(c.nombre)}</small></td>
+						<td>${tipoCuponEtiqueta(c.tipo)}</td>
+						<td>${descuentoCuponEtiqueta(c)}</td>
+						<td class="small">${escCupon(vigenciaCuponTexto(c))}</td>
+						<td>
+							<div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+								<input class="form-check-input mt-0" type="checkbox" role="switch" id="activoCupon_${Number(c.id)}" ${Number(c.activo) === 1 ? 'checked' : ''} onchange="cambiarActivoCupon(${Number(c.id)}, this)">
+								<label class="estado-visible mb-0" for="activoCupon_${Number(c.id)}">${Number(c.activo) === 1 ? 'Sí' : 'No'}</label>
+							</div>
+						</td>
+						<td class="text-center">${asignadosHtml}</td>
+						<td class="text-center text-nowrap">
+							<button class="btn btn-sm btn-outline-primary" title="Editar cupón" onclick="editarCupon(${Number(c.id)})"><i class="icofont-edit"></i></button>
+							<button class="btn btn-sm btn-outline-success" title="Asignar cliente" onclick="abrirAsignarCupon(${Number(c.id)})"><i class="icofont-user"></i></button>
+							<button class="btn btn-sm btn-outline-danger" title="Eliminar cupón" onclick="borrarCupon(${Number(c.id)})"><i class="icofont-ui-delete"></i></button>
+						</td>
+					</tr>`;
+				}).join('');
+				contador.textContent = data.length + ' registros';
+			} else {
+				tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No hay cupones registrados</td></tr>';
+				contador.textContent = '0 registros';
+			}
+		} catch (error) {
+			console.error(error);
+		}
+	}
+	function actualizarCamposCupon(){
+		let tipoSel = document.getElementById('tipoCupon');
+		let fechas = document.getElementById('grupoFechasCupon');
+		let cumple = document.getElementById('grupoCumpleCupon');
+		let asig = document.getElementById('grupoAsignadoCupon');
+		if(!tipoSel || !fechas || !cumple || !asig) return;
+		let tipo = tipoSel.value;
+		fechas.classList.add('d-none');
+		cumple.classList.add('d-none');
+		asig.classList.add('d-none');
+		let inicioReq = false, finReq = false;
+		if(tipo === 'evento'){
+			fechas.classList.remove('d-none');
+			inicioReq = true;
+			finReq = true;
+		} else if(tipo === 'cumpleanos'){
+			cumple.classList.remove('d-none');
+		} else if(tipo === 'asignado'){
+			fechas.classList.remove('d-none');
+			asig.classList.remove('d-none');
+		}
+		document.getElementById('inicioCupon').required = inicioReq;
+		document.getElementById('finCupon').required = finReq;
+	}
+	async function guardarCupon(e){
+		e.preventDefault();
+		let form = document.getElementById('cuponForm');
+		if(!form.checkValidity()){ form.classList.add('was-validated'); return false; }
+		let tipo = document.getElementById('tipoCupon').value;
+		let inicio = document.getElementById('inicioCupon').value || '';
+		let fin = document.getElementById('finCupon').value || '';
+		let cupon = {
+			codigo: document.getElementById('codigoCupon').value.replace(/\s+/g, '').toUpperCase(),
+			nombre: document.getElementById('nombreCupon').value.trim(),
+			tipo: tipo,
+			tipo_descuento: document.getElementById('tipoDescuentoCupon').value,
+			valor_descuento: document.getElementById('valorCupon').value,
+			inicio: null,
+			fin: null,
+			dias_antes: document.getElementById('diasAntesCupon').value,
+			dias_despues: document.getElementById('diasDespuesCupon').value,
+			correo: '',
+			dni: ''
+		};
+		if(tipo === 'evento'){
+			if(!inicio || !fin){ alert('Debes indicar fecha de inicio y fin para un cupón de evento.'); return false; }
+			if(fin < inicio){ alert('La fecha de fin debe ser posterior a la de inicio.'); return false; }
+			cupon.inicio = inicio;
+			cupon.fin = fin;
+		} else if(tipo === 'asignado'){
+			if(inicio || fin){
+				if(inicio && fin && fin < inicio){ alert('La fecha de fin debe ser posterior a la de inicio.'); return false; }
+				cupon.inicio = inicio || null;
+				cupon.fin = fin || null;
+			}
+			cupon.correo = document.getElementById('correoAsignadoCupon').value.trim();
+			cupon.dni = document.getElementById('dniAsignadoCupon').value.trim();
+		}
+		if(editandoCuponId) cupon.id = editandoCuponId;
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', {
+				pedir: editandoCuponId ? 'actualizar' : 'crear',
+				cupon: cupon
+			});
+			if(resp.data && resp.data.ok){
+				alert(resp.data.mensaje || (editandoCuponId ? 'Cupón actualizado correctamente' : 'Cupón agregado correctamente'));
+				cancelarEdicionCupon();
+				listarCupones();
+			} else {
+				alert((resp.data && resp.data.error) || 'Hubo un error al guardar el cupón');
+			}
+		} catch (error) {
+			let msg = error && error.response && error.response.data && error.response.data.error;
+			alert(msg || 'Error de conexión');
+		}
+		return false;
+	}
+	function editarCupon(id){
+		let c = cuponesData.find(x => Number(x.id) === Number(id));
+		if(!c) return;
+		editandoCuponId = id;
+		document.getElementById('codigoCupon').value = c.codigo || '';
+		document.getElementById('nombreCupon').value = c.nombre || '';
+		let tipoSel = document.getElementById('tipoCupon');
+		tipoSel.value = c.tipo || 'evento';
+		tipoSel.dispatchEvent(new Event('change'));
+		let tdSel = document.getElementById('tipoDescuentoCupon');
+		tdSel.value = c.tipo_descuento || 'porcentaje';
+		tdSel.dispatchEvent(new Event('change'));
+		document.getElementById('valorCupon').value = c.valor_descuento ?? '';
+		document.getElementById('inicioCupon').value = c.tipo === 'bienvenida' ? '' : (c.inicio || '');
+		document.getElementById('finCupon').value = c.tipo === 'bienvenida' ? '' : (c.fin || '');
+		document.getElementById('diasAntesCupon').value = c.dias_antes ?? 15;
+		document.getElementById('diasDespuesCupon').value = c.dias_despues ?? 15;
+		document.getElementById('correoAsignadoCupon').value = '';
+		document.getElementById('dniAsignadoCupon').value = '';
+		document.getElementById('cuponForm').classList.remove('was-validated');
+		document.getElementById('btnGuardarCuponTexto').textContent = 'Guardar cambios';
+		document.getElementById('btnCancelarEdicionCupon').classList.remove('d-none');
+		document.getElementById('codigoCupon').focus();
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+	function cancelarEdicionCupon(){
+		editandoCuponId = null;
+		let form = document.getElementById('cuponForm');
+		if(!form) return;
+		form.reset();
+		form.classList.remove('was-validated');
+		document.getElementById('tipoCupon').dispatchEvent(new Event('change'));
+		document.getElementById('tipoDescuentoCupon').dispatchEvent(new Event('change'));
+		document.getElementById('btnGuardarCuponTexto').textContent = 'Agregar Cupón';
+		document.getElementById('btnCancelarEdicionCupon').classList.add('d-none');
+	}
+	async function borrarCupon(id){
+		if(!confirm('¿Desea eliminar este cupón?')) return;
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', { pedir: 'borrar', id: id });
+			if(resp.data && resp.data.ok){
+				listarCupones();
+			} else {
+				alert((resp.data && resp.data.error) || 'No se pudo eliminar el cupón');
+			}
+		} catch (error) {
+			let msg = error && error.response && error.response.data && error.response.data.error;
+			alert(msg || 'Error de conexión');
+		}
+	}
+	async function cambiarActivoCupon(id, el){
+		let activo = el.checked ? 1 : 0;
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', { pedir: 'cambiarActivo', id: id, activo: activo });
+			if(resp.data && resp.data.ok){
+				let c = cuponesData.find(x => Number(x.id) === Number(id));
+				if(c) c.activo = activo;
+				let label = el.parentElement.querySelector('.estado-visible');
+				if(label) label.textContent = activo === 1 ? 'Sí' : 'No';
+			} else {
+				el.checked = !el.checked;
+				alert('Hubo un error al actualizar el cupón');
+			}
+		} catch (error) {
+			el.checked = !el.checked;
+			alert('Error de conexión');
+		}
+	}
+	async function cargarAsignadosCupon(cuponId){
+		let cont = document.getElementById('asignadosListaCupon');
+		if(!cont) return;
+		cont.innerHTML = '<span class="text-muted">Cargando asignaciones...</span>';
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', { pedir: 'listarAsignados', cupon_id: cuponId });
+			let arr = Array.isArray(resp.data) ? resp.data : [];
+			if(arr.length === 0){
+				cont.innerHTML = '<p class="text-muted mb-0">Sin clientes asignados.</p>';
+				return;
+			}
+			cont.innerHTML = '<p class="fw-semibold mb-1">Clientes asignados:</p><ul class="list-unstyled mb-0">' + arr.map(a => `<li class="d-flex justify-content-between align-items-center gap-2 mb-1"><span>${escCupon(a.correo || '')}${a.dni ? ' / DNI ' + escCupon(a.dni) : ''}</span><button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarAsignacionCupon(${Number(a.id)}, ${Number(cuponId)})"><i class="icofont-ui-delete"></i></button></li>`).join('') + '</ul>';
+		} catch (error) {
+			cont.innerHTML = '<span class="text-danger">No se pudieron cargar las asignaciones.</span>';
+		}
+	}
+	function abrirAsignarCupon(id){
+		let c = cuponesData.find(x => Number(x.id) === Number(id));
+		if(!c) return;
+		document.getElementById('cuponIdAsignar').value = id;
+		document.getElementById('nombreCuponAsignar').value = c.nombre || '';
+		document.getElementById('codigoCuponAsignar').value = c.codigo || '';
+		document.getElementById('correoModalAsignar').value = '';
+		document.getElementById('dniModalAsignar').value = '';
+		cargarAsignadosCupon(id);
+		let el = document.getElementById('modalAsignarCupon');
+		if(!window.instanciaModalAsignarCupon) window.instanciaModalAsignarCupon = new bootstrap.Modal(el);
+		window.instanciaModalAsignarCupon.show();
+	}
+	async function asignarCupon(e){
+		e.preventDefault();
+		let cuponId = parseInt(document.getElementById('cuponIdAsignar').value);
+		let correo = document.getElementById('correoModalAsignar').value.trim();
+		let dni = document.getElementById('dniModalAsignar').value.trim();
+		if(!correo && !dni){
+			alert('Ingresa el correo o DNI del cliente.');
+			return false;
+		}
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', {
+				pedir: 'asignar', cupon_id: cuponId, correo: correo, dni: dni
+			});
+			if(resp.data && resp.data.ok){
+				alert(resp.data.mensaje || 'Cupón asignado correctamente.');
+				document.getElementById('correoModalAsignar').value = '';
+				document.getElementById('dniModalAsignar').value = '';
+				cargarAsignadosCupon(cuponId);
+				listarCupones();
+			} else {
+				alert((resp.data && resp.data.error) || 'No se pudo asignar el cupón.');
+			}
+		} catch (error) {
+			let msg = error && error.response && error.response.data && error.response.data.error;
+			alert(msg || 'Error de conexión');
+		}
+		return false;
+	}
+	async function quitarAsignacionCupon(id, cuponId){
+		if(!confirm('¿Quitar esta asignación de cupón?')) return;
+		try {
+			let resp = await axios.post(window.lugarApi + 'Cupones.php', { pedir: 'quitarAsignacion', id: id });
+			if(resp.data && resp.data.ok){
+				if(cuponId) cargarAsignadosCupon(cuponId);
+				listarCupones();
+			} else {
+				alert((resp.data && resp.data.error) || 'No se pudo quitar la asignación.');
+			}
+		} catch (error) {
+			let msg = error && error.response && error.response.data && error.response.data.error;
+			alert(msg || 'Error de conexión');
+		}
+	}
+	document.addEventListener('DOMContentLoaded', function(){
+		let tipoSel = document.getElementById('tipoCupon');
+		let tdSel = document.getElementById('tipoDescuentoCupon');
+		if(tipoSel){
+			tipoSel.addEventListener('change', actualizarCamposCupon);
+			actualizarCamposCupon();
+		}
+		if(tdSel){
+			tdSel.addEventListener('change', function(){
+				document.getElementById('simboloCupon').textContent = this.value === 'porcentaje' ? '%' : 'S/';
+			});
+			tdSel.dispatchEvent(new Event('change'));
+		}
+		listarCupones();
+	});
 	async function actualizarComisiones(){
 			console.log('camp')
 			let datos = new FormData();

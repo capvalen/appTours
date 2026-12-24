@@ -6,6 +6,7 @@ error_reporting(E_ALL); */
 //var_dump($_POST);
 if( $_POST['id']<>-1 ):
 	require_once( __DIR__. './../api/conectkarl.php');
+	require_once( __DIR__. './../api/funcionesCupones.php');
 	$idPedido = $_POST['id'];
 	$tipoDocumento = ['D.N.I.','Pasaporte','Carnet de extranjería'];
 	//echo 'el id de pedido ' . $idPedido;
@@ -107,6 +108,9 @@ if( $_POST['id']<>-1 ):
 		
 				$sqlUpdate = $auxiliar->prepare("UPDATE `pedidos` SET `idEstado` = '2', fechaPago = CONVERT_TZ(NOW(), '+00:00', '-05:00'), serie='{$comprobanteSerie}' WHERE `pedidos`.`id` = ?;");
 				if($sqlUpdate -> execute([ $idPedido ])){
+					if (!empty($rowDatos['cupon_id'])) {
+						registrarUsoCupon($auxiliar, $rowDatos);
+					}
 		
 				//enviar correo felicitación
 				$_POST['comprobante'] = $comprobanteSerie;

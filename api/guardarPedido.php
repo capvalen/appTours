@@ -1,24 +1,68 @@
 <?php 
-include ("conectkarl.php");
+include (__DIR__ . "/conectkarl.php");
+include_once (__DIR__ . "/funcionesCupones.php");
+include_once (__DIR__ . "/funcionesDescuento.php");
 $_POST['jsonCliente'] = [];
 $_POST['jsonProductos'] = [];
+
+$cuponCodigo = trim((string)($_POST['cupon_codigo'] ?? ''));
+$cuponId = null;
+$cuponAnio = null;
+$cuponIdentidad = null;
+$cuponCuentaId = null;
+$descuento = $_POST['descuento'];
+$tipoDescuento = $_POST['tipo_descuento'];
+$total = $_POST['total'];
+
+if ($cuponCodigo !== '') {
+	$validacion = validarCuponCliente(
+		$db,
+		$cuponCodigo,
+		(int)($_POST['user_id'] ?? 0),
+		$_POST['correo'] ?? '',
+		$_POST['documento'] ?? '',
+		$_POST['id'] ?? null
+	);
+	if (empty($validacion['habilitado'])) {
+		echo $validacion['error'] ?: 'No se pudo aplicar el cupón.';
+		exit;
+	}
+	$cupon = $validacion['cupon'];
+	$subtotal = (floatval($_POST['adultoNormal']) * intval($_POST['adultos'])) + (floatval($_POST['menorNormal']) * intval($_POST['kids']));
+	$calculo = calcularDescuentoCupon($cupon, $subtotal);
+	$total = number_format($calculo['total_final'], 2, '.', '');
+	if (($cupon['tipo_descuento'] ?? '') === 'porcentaje') {
+		$descuento = $cupon['valor_descuento'];
+		$tipoDescuento = 'porcentaje';
+	} else {
+		$descuento = number_format($calculo['monto'], 2, '.', '');
+		$tipoDescuento = 'monto';
+	}
+	$cuponId = (int)$cupon['id'];
+	$cuponCodigo = $cupon['codigo'];
+	$cuponAnio = isset($cupon['anio']) && $cupon['anio'] !== null ? (int)$cupon['anio'] : 0;
+	$identCupon = resolverIdentidadCupon($db, (int)($_POST['user_id'] ?? 0), $_POST['correo'] ?? '', $_POST['documento'] ?? '');
+	$cuponIdentidad = $identCupon['identidad'] !== '' ? $identCupon['identidad'] : null;
+	$cuponCuentaId = !empty($identCupon['cuenta_id']) ? (int)$identCupon['cuenta_id'] : null;
+}
 
 $sql= $db->prepare("INSERT INTO `pedidos`(`idTour`, `idEstado`, `nacionalidad`, `adultos`, `menores`, 
 `precAdulto`, `precMenor`, `total`, `moneda`, `tipoDocumento`, 
 `dni`, `nombre`, `apellido`, `correo`, `celular`, 
 `ciudad`, `direccion`, `titulo`, `separado`, tipoComprobante,
-nRuc, nRazon, nDireccion, descuento, tipo_descuento) VALUES
+nRuc, nRazon, nDireccion, descuento, tipo_descuento, cupon_id, cupon_codigo, cupon_anio, cupon_identidad, cupon_cuenta_id) VALUES
 (?, ?, ?, ?, ?,
  ?, ?, ?, ?, ?,
  ?, ?, ?, ?, ?,
  ?, ?, ?, ?, ?,
- ?, ?, ?, ?, ?)");
+ ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
 $resp = $sql->execute([ $_POST['id'], 1, $_POST['nacionalidad'], $_POST['adultos'], $_POST['kids'],
-	$_POST['adultoNormal'], $_POST['menorNormal'], $_POST['total'], $_POST['moneda'], $_POST['tipoDocumento'],
+	$_POST['adultoNormal'], $_POST['menorNormal'], $total, $_POST['moneda'], $_POST['tipoDocumento'],
 	$_POST['documento'], $_POST['nombres'], $_POST['apellidos'], $_POST['correo'], $_POST['celular'],
 	$_POST['ciudad'], $_POST['direccion'], $_POST['titulo'], $_POST['empieza'], $_POST['tipoComprobante'],
-	$_POST['nRuc'], $_POST['nRazon'], $_POST['nDireccion'], $_POST['descuento'],  $_POST['tipo_descuento']
+	$_POST['nRuc'], $_POST['nRazon'], $_POST['nDireccion'], $descuento, $tipoDescuento,
+	$cuponId, $cuponCodigo !== '' ? $cuponCodigo : null, $cuponAnio, $cuponIdentidad, $cuponCuentaId
  ]);
 
  if($resp){

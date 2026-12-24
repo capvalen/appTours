@@ -222,7 +222,32 @@ else include '/api'; */
 									<p class="mb-0" v-if="moneda == 'dolares'">$ {{formatearMonto(ninDolar)}}</p>
 								</div>
 							</div>
-							<div class="row" v-if="descuento && descuentoVigente">
+							<div class="mb-2">
+								<template v-if="!descuento">
+									<label class="form-label mb-1 mt-2"><strong>Cupón de descuento</strong></label>
+									<div class="input-group input-group-sm" v-if="!cupon">
+										<input type="text" class="form-control text-uppercase" v-model="cuponCodigo" placeholder="Ej. AÑONUEVO27" @keyup.enter="aplicarCupon" :disabled="cuponCargando">
+										<button class="btn btn-outline-primary" type="button" @click="aplicarCupon" :disabled="cuponCargando">
+											<span v-if="cuponCargando" class="spinner-border spinner-border-sm me-1"></span>Aplicar
+										</button>
+									</div>
+									<div v-if="cupon" class="d-flex justify-content-between align-items-center bg-success-subtle border border-success-subtle rounded px-2 py-1">
+										<span class="text-success small fw-semibold"><i class="icofont-check-circled me-1"></i>Cupón disponible</span>
+										<button type="button" class="btn btn-sm btn-outline-danger" @click="quitarCupon" title="Quitar cupón"><i class="icofont-close"></i></button>
+									</div>
+									<small class="text-danger d-block mt-1" v-if="cuponError">{{cuponError}}</small>
+								</template>
+								<p class="text-muted small mb-0" v-else>No puedes aplicar un cupón sobre otro descuento.</p>
+							</div>
+							<div class="row" v-if="cupon">
+								<div class="col-7">
+									<p class="mb-0 text-success"><strong>Descuento cupón:</strong> <span>{{cupon.nombre}}</span></p>
+								</div>
+								<div class="col-5">
+									<p class="mb-0 text-success">{{cupon.tipo_descuento == 'porcentaje' ? Math.round(cupon.valor_descuento) + '% Off' : 'S/ ' + formatearMonto(aplicarDescuento(parseFloat(total)).monto)}}</p>
+								</div>
+							</div>
+							<div class="row" v-if="descuento && !cupon && descuentoVigente">
 								<div class="col-7">
 									<p class="mb-0 gris">Precio anterior</p>
 								</div>
@@ -233,7 +258,7 @@ else include '/api'; */
 									</p>
 								</div>
 							</div>
-							<div class="row " id="divDscto" v-if="descuento && (descuentoVigente || descuentoUmbral)">
+							<div class="row " id="divDscto" v-if="descuento && !cupon && (descuentoVigente || descuentoUmbral)">
 								<div class="col-7">
 									<p class="mb-0 text-success" ><strong> Descuento:</strong> <span>{{descuento.nombre_descuento}}</span></p>
 								</div>
@@ -244,7 +269,7 @@ else include '/api'; */
 									<p class="mb-0 text-success" v-else>S/ {{formatearMonto(aplicarDescuento(parseFloat(total)).monto)}}</p>
 								</div>
 							</div>
-							<div class="row" v-if="descuento && descuento.texto">
+							<div class="row" v-if="descuento && !cupon && descuento.texto">
 								<div class="col-12">
 									
 									<small class="d-block text-success" style="font-size:.7rem"><br/>{{descuento.texto}}</small>
@@ -366,6 +391,12 @@ else include '/api'; */
 
 <script>
 	var toastMal, modalPagar;
+	function decodificarRespuestaCupon(b64){
+		const bin = atob(String(b64 || '').trim());
+		const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+		const obj = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+		return Object.fromEntries(Object.entries(obj).reverse());
+	}
 	const app = Vue.createApp({
 		data() {
 			return {
@@ -379,6 +410,7 @@ else include '/api'; */
 				politica: true, privacidad: true, mensajeError:'', hora:'',
 				precAdultos:'', precMenores:'', total:'', nomTour:'', adultoNormal:0,menorNormal:0, idOrden:-1, actiFactura:3, //3boleta, 1 factura
 				nRuc:'', nRazon:'', nDireccion:'', dolar:0, comision:0, totalDolar: 0, moneda:'soles', adulDolar:0, ninDolar:0, url:'', indexRegla:-1, descuento:null,
+				cupon: null, cuponCodigo: '', cuponError: '', cuponCargando: false,
 				reglas:[
 					{id:1, regla: 'Restricciones Alimentarias', instrucciones:'Son limitaciones en la dieta de una persona, ya sea por motivos de salud, creencias religiosas, preferencias personales o alergias/intolerancias. Estas restricciones pueden implicar evitar ciertos alimentos o grupos de alimentos por completo, o simplemente reducir su consumo.', respuesta:'' },
 					{id:2,regla:'Condición Médica', instrucciones:'Se refiere a cualquier estado de salud que se aparta de lo normal, ya sea una enfermedad, un trastorno o una lesión. Estas condiciones pueden ser agudas (de corta duración y severas) o crónicas (de larga duración), y afectar tanto la salud física como mental.', respuesta:'' },
@@ -498,6 +530,54 @@ else include '/api'; */
 
 				return validacionReglas;
 			},
+			async aplicarCupon(){
+				this.cuponError = '';
+				const codigo = (this.cuponCodigo || '').replace(/\s+/g, '').toUpperCase();
+				if (codigo === '') {
+					this.cuponError = 'Ingresa un código de cupón.';
+					return;
+				}
+				if (this.descuento) {
+					this.cuponError = 'No puedes aplicar un cupón sobre otro descuento.';
+					return;
+				}
+				this.cuponCargando = true;
+				try {
+					const datos = new FormData();
+					datos.append('pedir', 'validar');
+					datos.append('codigo', codigo);
+					datos.append('user_id', localStorage.getItem('user_id') || 0);
+					datos.append('correo', this.correo || '');
+					datos.append('dni', this.documento || '');
+					datos.append('id_producto', this.idProducto || '');
+					const resp = await fetch(this.servidor + 'Cupones.php', { method: 'POST', body: datos });
+					const texto = await resp.text();
+					let resultado;
+					try {
+						resultado = decodificarRespuestaCupon(texto);
+					} catch (error) {
+						throw new Error('Respuesta inválida del servidor');
+					}
+					if (resultado && resultado.habilitado && resultado.cupon) {
+						this.cupon = resultado.cupon;
+						this.cuponCodigo = resultado.cupon.codigo || codigo;
+						this.cuponError = '';
+					} else {
+						this.cupon = null;
+						this.cuponError = (resultado && resultado.error) ? resultado.error : 'No se pudo aplicar el cupón.';
+					}
+				} catch (error) {
+					this.cupon = null;
+					this.cuponError = 'Error de conexión al validar el cupón.';
+				} finally {
+					this.cuponCargando = false;
+				}
+			},
+			quitarCupon(){
+				this.cupon = null;
+				this.cuponCodigo = '';
+				this.cuponError = '';
+			},
 			finalizarCompra(){
 				//this.crearToken();}
 				if(this.verificarCampos()){
@@ -518,9 +598,18 @@ else include '/api'; */
 					datos.append('nacionalidad', this.nacionalidad)
 					datos.append('adultoNormal', this.adultoNormal)
 					datos.append('menorNormal', this.menorNormal)
+					datos.append('user_id', localStorage.getItem('user_id') || 0)
 					let descuentoPedido = 0;
 					let tipoDescuentoPedido = 'monto';
-					if (this.descuento && this.descuentoVigente) {
+					if (this.cupon) {
+						if ((this.cupon.tipo_descuento ?? '').toString().toLowerCase() === 'porcentaje') {
+							descuentoPedido = parseFloat(this.cupon.valor_descuento) || 0;
+							tipoDescuentoPedido = 'porcentaje';
+						} else {
+							descuentoPedido = this.aplicarDescuento(parseFloat(this.total)).monto.toFixed(2);
+							tipoDescuentoPedido = 'monto';
+						}
+					} else if (this.descuento && this.descuentoVigente) {
 						if (this.descuentoUmbral) {
 							descuentoPedido = this.descuentoUmbral.valor;
 							tipoDescuentoPedido = this.descuentoUmbral.tipo === 'umbral_porcentaje' ? 'porcentaje' : 'monto';
@@ -537,6 +626,7 @@ else include '/api'; */
 					}
 					datos.append('descuento', descuentoPedido)
 					datos.append('tipo_descuento', tipoDescuentoPedido)
+					datos.append('cupon_codigo', this.cupon ? (this.cupon.codigo || '') : '')
 					datos.append('total', this.precioFinalSoles )
 					datos.append('moneda', 1)//falta habilitar izipay
 					datos.append('titulo', this.nomTour)
@@ -553,11 +643,15 @@ else include '/api'; */
 					})
 					.then(respo => { 
 						return respo.text().then(texto=>{
-							if( parseInt(texto)>0 ){
-								this.idOrden=parseInt(texto);
+							const idOrden = parseInt(texto);
+							if( !isNaN(idOrden) && idOrden > 0 ){
+								this.idOrden=idOrden;
 								toastBien.show();
 								this.crearToken();
 								//goToThanks();
+							} else {
+								this.mensajeError = texto || 'No se pudo guardar el pedido';
+								toastMal.show();
 							}
 						})
 					 })
@@ -633,6 +727,19 @@ else include '/api'; */
 			aplicarDescuento(total) {
 				let totalFinal = total;
 				let descuentoAplicado = 0;
+				if (this.cupon != null) {
+					const tipoCupon = (this.cupon.tipo_descuento ?? '').toString().toLowerCase();
+					const valorCupon = parseFloat(this.cupon.valor_descuento) || 0;
+					if (tipoCupon == 'porcentaje') {
+						descuentoAplicado = (totalFinal * valorCupon) / 100;
+						totalFinal -= descuentoAplicado;
+					} else if (tipoCupon == 'monto') {
+						descuentoAplicado = Math.min(valorCupon, totalFinal);
+						totalFinal -= descuentoAplicado;
+					}
+					if (totalFinal < 0) totalFinal = 0;
+					return { total: totalFinal, monto: descuentoAplicado };
+				}
 				if (this.descuento != null && this.descuentoVigente) {
 					const tipo = (this.descuento.tipo_descuento ?? '').toString().toLowerCase();
 					if (tipo == 'monto') {
@@ -698,6 +805,17 @@ else include '/api'; */
 			},
 			precioFinalDolares(){
 				let totalFinalDolar = parseFloat(this.totalDolar);
+				if (this.cupon != null) {
+					const tipoCupon = (this.cupon.tipo_descuento ?? '').toString().toLowerCase();
+					const valorCupon = parseFloat(this.cupon.valor_descuento) || 0;
+					if (tipoCupon == 'porcentaje') {
+						totalFinalDolar -= (totalFinalDolar * valorCupon) / 100;
+					} else if (tipoCupon == 'monto') {
+						totalFinalDolar -= valorCupon / this.dolar;
+					}
+					if (totalFinalDolar < 0) totalFinalDolar = 0;
+					return totalFinalDolar;
+				}
 				if (this.descuento != null && this.descuentoVigente) {
 					const tipo = (this.descuento.tipo_descuento ?? '').toString().toLowerCase();
 					if (tipo == 'monto') {
