@@ -155,7 +155,7 @@ function cuponAsignadoCliente($db, $cuponId, $ident){
 	return (bool)$stmt->fetchColumn();
 }
 
-function clienteTieneCompraPagada($db, $ident){
+function clienteComprasConfirmadas($db, $ident){
 	$conds = [];
 	$params = [];
 	foreach (($ident['correos'] ?? []) as $c) {
@@ -166,11 +166,15 @@ function clienteTieneCompraPagada($db, $ident){
 		$conds[] = 'dni = ?';
 		$params[] = $d;
 	}
-	if (empty($conds)) return false;
-	$sql = "SELECT `id` FROM `pedidos` WHERE `activo` = 1 AND `idEstado` = 2 AND (" . implode(' OR ', $conds) . ") LIMIT 1";
+	if (empty($conds)) return 0;
+	$sql = "SELECT COUNT(*) FROM `pedidos` WHERE `activo` = 1 AND `idEstado` = 2 AND (" . implode(' OR ', $conds) . ")";
 	$stmt = $db->prepare($sql);
 	$stmt->execute($params);
-	return (bool)$stmt->fetchColumn();
+	return (int)$stmt->fetchColumn();
+}
+
+function clienteTieneCompraPagada($db, $ident){
+	return clienteComprasConfirmadas($db, $ident) > 0;
 }
 
 /* Evalúa la ventana de cumpleaños: días antes/después alrededor de la fecha. */
@@ -260,6 +264,7 @@ function cuponPayloadCliente($cupon, $anio = null){
 		'tipo_descuento' => $cupon['tipo_descuento'],
 		'valor_descuento' => $cupon['valor_descuento'],
 		'anio' => $anio,
+		'min_compras' => isset($cupon['min_compras']) ? (int)$cupon['min_compras'] : 0,
 		'mensaje' => '',
 	];
 }
@@ -331,6 +336,29 @@ function validarCuponCliente($db, $codigo, $userId = 0, $correo = '', $dni = '',
 		case 'bienvenida':
 			if (clienteTieneCompraPagada($db, $ident)) {
 				$base['error'] = 'Este cupón es solo para tu primera compra.';
+				$base['cupon'] = cuponPayloadCliente($cupon, 0);
+				return $base;
+			}
+			$anio = 0;
+			break;
+
+		case 'fidelidad':
+			$minCompras = max(1, (int)($cupon['min_compras'] ?? 0));
+			if (usoExisteCupon($db, (int)$cupon['id'], 0, $ident)) {
+				$base['ocupado'] = true;
+				$base['error'] = 'Este cupón ya fue utilizado.';
+				$base['cupon'] = cuponPayloadCliente($cupon, 0);
+				return $base;
+			}
+			$comprasConfirmadas = clienteComprasConfirmadas($db, $ident);
+			if ($comprasConfirmadas >= $minCompras) {
+				$base['error'] = 'Este cupón era válido para tu compra #' . $minCompras . ' y ya pasó esa compra.';
+				$base['cupon'] = cuponPayloadCliente($cupon, 0);
+				return $base;
+			}
+			if ($comprasConfirmadas !== $minCompras - 1) {
+				$faltan = ($minCompras - 1) - $comprasConfirmadas;
+				$base['error'] = 'Este cupón estará disponible para tu compra #' . $minCompras . '. Te faltan ' . $faltan . ' compra' . ($faltan === 1 ? '' : 's') . ' confirmada' . ($faltan === 1 ? '' : 's') . '.';
 				$base['cupon'] = cuponPayloadCliente($cupon, 0);
 				return $base;
 			}
@@ -532,6 +560,29 @@ function cuponesParaDashboard($db, $cuenta){
 					$item['estado'] = 'disponible';
 					$item['disponible'] = true;
 					$item['mensaje'] = 'Válido para tu primera compra.';
+				}
+				break;
+
+			case 'fidelidad':
+				$minCompras = max(1, (int)($cupon['min_compras'] ?? 0));
+				$item['anio'] = 0;
+				if (usoExisteCupon($db, (int)$cupon['id'], 0, $ident)) {
+					$item['estado'] = 'usado';
+					$item['mensaje'] = 'Ya usaste este cupón.';
+				} else {
+					$comprasConfirmadas = clienteComprasConfirmadas($db, $ident);
+					if ($comprasConfirmadas >= $minCompras) {
+						continue 2;
+					}
+					if ($comprasConfirmadas === $minCompras - 1) {
+						$item['estado'] = 'disponible';
+						$item['disponible'] = true;
+						$item['mensaje'] = 'Disponible para aplicar en tu compra #' . $minCompras . '.';
+					} else {
+						$faltan = ($minCompras - 1) - $comprasConfirmadas;
+						$item['estado'] = 'proximamente';
+						$item['mensaje'] = 'Disponible para tu compra #' . $minCompras . '. Te faltan ' . $faltan . ' compra' . ($faltan === 1 ? '' : 's') . ' confirmada' . ($faltan === 1 ? '' : 's') . '.';
+					}
 				}
 				break;
 

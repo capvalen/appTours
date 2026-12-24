@@ -346,6 +346,7 @@ foreach ($cuponesCliente as $cc) {
 												'cumpleanos' => 'Cumpleaños',
 												'evento' => 'Evento',
 												'asignado' => 'Cliente específico',
+												'fidelidad' => 'Fidelidad',
 											];
 											$tipoCuponTexto = $tiposCupon[$cupon['tipo'] ?? ''] ?? 'Cupón';
 											$valorDescuento = (float) ($cupon['valor_descuento'] ?? 0);

@@ -57,3 +57,10 @@ ALTER TABLE `pedidos`
   ADD COLUMN `cupon_anio` SMALLINT DEFAULT NULL AFTER `cupon_codigo`,
   ADD COLUMN `cupon_identidad` VARCHAR(190) DEFAULT NULL AFTER `cupon_anio`,
   ADD COLUMN `cupon_cuenta_id` INT UNSIGNED DEFAULT NULL AFTER `cupon_identidad`;
+
+
+
+-- Agrega el tipo de cupón "fidelidad" y el mínimo de compras para aplicarlo.
+ALTER TABLE `cupones`
+  MODIFY COLUMN `tipo` ENUM('cumpleanos','evento','asignado','bienvenida','fidelidad') NOT NULL DEFAULT 'evento',
+  ADD COLUMN `min_compras` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `dias_despues`;

@@ -12,6 +12,10 @@ function correoCuponVigenciaTexto($cupon){
 	if ($tipo === 'bienvenida') {
 		return 'Válido para tu primera compra (sin fecha límite).';
 	}
+	if ($tipo === 'fidelidad') {
+		$min = (int)($cupon['min_compras'] ?? 0);
+		return 'Válido para tu compra #' . $min . '.';
+	}
 	if (!empty($cupon['inicio']) && !empty($cupon['fin'])) {
 		return 'Válido del ' . fechaCuponMail($cupon['inicio']) . ' al ' . fechaCuponMail($cupon['fin']) . '.';
 	}

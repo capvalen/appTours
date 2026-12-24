@@ -46,6 +46,8 @@ function validarDatosCupon($db, $cupon, $idExcluir = null){
 	$fin = !empty($cupon['fin']) ? trim((string)$cupon['fin']) : null;
 	$diasAntes = (isset($cupon['dias_antes']) && $cupon['dias_antes'] !== '') ? max(0, (int)$cupon['dias_antes']) : 15;
 	$diasDespues = (isset($cupon['dias_despues']) && $cupon['dias_despues'] !== '') ? max(0, (int)$cupon['dias_despues']) : 15;
+	$minComprasRaw = $cupon['min_compras'] ?? 0;
+	$minCompras = max(0, (int)$minComprasRaw);
 
 	if ($codigo === '') return [null, 'El código es obligatorio.'];
 	if (preg_match('/\s/u', $codigo)) return [null, 'El código no puede contener espacios.'];
@@ -53,14 +55,19 @@ function validarDatosCupon($db, $cupon, $idExcluir = null){
 	if ($nombre === '') return [null, 'El nombre es obligatorio.'];
 	if (mb_strlen($nombre) > 100) return [null, 'El nombre no puede superar los 100 caracteres.'];
 	if (mb_strlen($codigo) > 50) return [null, 'El código no puede superar los 50 caracteres.'];
-	if (!in_array($tipo, ['cumpleanos', 'evento', 'asignado', 'bienvenida'], true)) return [null, 'Tipo de cupón no válido.'];
-	if ($tipo === 'bienvenida') {
+	if (!in_array($tipo, ['cumpleanos', 'evento', 'asignado', 'bienvenida', 'fidelidad'], true)) return [null, 'Tipo de cupón no válido.'];
+	if ($tipo === 'bienvenida' || $tipo === 'fidelidad') {
 		$inicio = null;
 		$fin = null;
 	}
 	if (!in_array($tipoDescuento, ['porcentaje', 'monto'], true)) return [null, 'Tipo de descuento no válido.'];
 	if (!is_numeric($valorRaw) || $valor <= 0) return [null, 'El valor del descuento debe ser mayor a 0.'];
 	if ($tipoDescuento === 'porcentaje' && $valor > 100) return [null, 'El porcentaje no puede superar 100%.'];
+	if ($tipo === 'fidelidad') {
+		if (!is_numeric($minComprasRaw) || $minCompras < 1) return [null, 'Para un cupón de fidelidad debes indicar el mínimo de compras.'];
+	} else {
+		$minCompras = 0;
+	}
 
 	foreach (['inicio' => $inicio, 'fin' => $fin] as $campo => $fecha) {
 		if ($fecha !== null) {
@@ -92,6 +99,7 @@ function validarDatosCupon($db, $cupon, $idExcluir = null){
 		'fin' => $fin,
 		'dias_antes' => $diasAntes,
 		'dias_despues' => $diasDespues,
+		'min_compras' => $minCompras,
 		'correo' => strtolower(trim((string)($cupon['correo'] ?? ''))),
 		'dni' => trim((string)($cupon['dni'] ?? '')),
 	], null];
@@ -177,10 +185,10 @@ function crearCupon($db){
 	list($data, $error) = validarDatosCupon($db, $cupon);
 	if ($error) responderCuponJson(['ok' => false, 'error' => $error], 400);
 
-	$stmt = $db->prepare("INSERT INTO `cupones` (`codigo`, `nombre`, `tipo`, `tipo_descuento`, `valor_descuento`, `inicio`, `fin`, `dias_antes`, `dias_despues`, `activo`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+	$stmt = $db->prepare("INSERT INTO `cupones` (`codigo`, `nombre`, `tipo`, `tipo_descuento`, `valor_descuento`, `inicio`, `fin`, `dias_antes`, `dias_despues`, `min_compras`, `activo`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
 	$ok = $stmt->execute([
 		$data['codigo'], $data['nombre'], $data['tipo'], $data['tipo_descuento'], $data['valor_descuento'],
-		$data['inicio'], $data['fin'], $data['dias_antes'], $data['dias_despues'],
+		$data['inicio'], $data['fin'], $data['dias_antes'], $data['dias_despues'], $data['min_compras'],
 	]);
 	if (!$ok) responderCuponJson(['ok' => false, 'error' => 'No se pudo crear el cupón.'], 500);
 	$id = (int)$db->lastInsertId();
@@ -208,10 +216,10 @@ function actualizarCupon($db){
 	list($data, $error) = validarDatosCupon($db, $cupon, $id);
 	if ($error) responderCuponJson(['ok' => false, 'error' => $error], 400);
 
-	$stmt = $db->prepare("UPDATE `cupones` SET `codigo` = ?, `nombre` = ?, `tipo` = ?, `tipo_descuento` = ?, `valor_descuento` = ?, `inicio` = ?, `fin` = ?, `dias_antes` = ?, `dias_despues` = ? WHERE `id` = ?");
+	$stmt = $db->prepare("UPDATE `cupones` SET `codigo` = ?, `nombre` = ?, `tipo` = ?, `tipo_descuento` = ?, `valor_descuento` = ?, `inicio` = ?, `fin` = ?, `dias_antes` = ?, `dias_despues` = ?, `min_compras` = ? WHERE `id` = ?");
 	$ok = $stmt->execute([
 		$data['codigo'], $data['nombre'], $data['tipo'], $data['tipo_descuento'], $data['valor_descuento'],
-		$data['inicio'], $data['fin'], $data['dias_antes'], $data['dias_despues'], $id,
+		$data['inicio'], $data['fin'], $data['dias_antes'], $data['dias_despues'], $data['min_compras'], $id,
 	]);
 	if (!$ok) responderCuponJson(['ok' => false, 'error' => 'No se pudo actualizar el cupón.'], 500);
 

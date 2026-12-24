@@ -24,10 +24,11 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		p{margin-bottom: 0;}
 		#btnToggleTextoDescuento .icono-acordeon{transition: transform .2s ease;}
 		#btnToggleTextoDescuento[aria-expanded="true"] .icono-acordeon{transform: rotate(180deg);}
+		#app.container-fluid{max-width:1600px;margin-left:auto;margin-right:auto;padding-left:clamp(1rem,2.5vw,2.5rem);padding-right:clamp(1rem,2.5vw,2.5rem);}
 	</style>
 	<?php include "nav.php";?>
 
-	<div class="container" id="app">
+	<div class="container-fluid" id="app">
 
 		<h2 class="mt-2">Configuraciones</h2>
 
@@ -78,9 +79,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 											<select class="form-select" id="tipoCupon" required>
 												<option value="" selected disabled>Selecciona el tipo...</option>
 												<option value="bienvenida">Bienvenido</option>
+												<option value="asignado">Cliente específico</option>
 												<option value="cumpleanos">Cumpleaños</option>
 												<option value="evento">Evento</option>
-												<option value="asignado">Cliente específico</option>
+												<option value="fidelidad">Fidelidad</option>
 											</select>
 											<div class="invalid-feedback">Selecciona un tipo de cupón.</div>
 										</div>
@@ -137,6 +139,14 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 												<input type="text" class="form-control" id="dniAsignadoCupon" placeholder="12345678" maxlength="20">
 											</div>
 										</div>
+										<div id="grupoFidelidadCupon" class="d-none">
+											<div class="mb-3">
+												<label for="minComprasCupon" class="form-label"><i class="icofont-list me-1"></i>Mínimo de compras</label>
+												<input type="number" class="form-control" id="minComprasCupon" min="1" step="1" placeholder="5">
+												<div class="form-text">Ej. 5: el cupón se aplica en la 5.ª compra confirmada del cliente.</div>
+												<div class="invalid-feedback">Ingresa un número de compras mayor a 0.</div>
+											</div>
+										</div>
 										<div class="d-grid gap-2">
 											<button type="submit" class="btn btn-primary" id="btnGuardarCupon">
 												<i class="icofont-plus me-1"></i><span id="btnGuardarCuponTexto">Agregar Cupón</span>
@@ -175,7 +185,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							</div>
 						</div>
 					</div>
-					<div class="row g-4 mt-3">
+					<div class="row g-4 mt-3 d-none">
 						<div class="col-12">
 							<div class="card">
 								<div class="card-header d-flex align-items-center gap-2">
@@ -183,9 +193,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 								</div>
 								<div class="card-body">
 									<div class="row g-2">
-										<div class="col-md-4">
-											<div class="border rounded p-2 h-100"><strong>Fidelidad</strong><div class="small text-muted">Tras N compras pagadas.</div></div>
-										</div>
+										
 										<div class="col-md-4">
 											<div class="border rounded p-2 h-100"><strong>Referidos</strong><div class="small text-muted">Cupón para quien invita y/o para el amigo.</div></div>
 										</div>
@@ -980,6 +988,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		if(tipo === 'evento') return 'Evento';
 		if(tipo === 'asignado') return 'Cliente específico';
 		if(tipo === 'bienvenida') return 'Bienvenido';
+		if(tipo === 'fidelidad') return 'Fidelidad';
 		return tipo || '';
 	}
 	function descuentoCuponEtiqueta(c){
@@ -989,6 +998,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 	function vigenciaCuponTexto(c){
 		if(c.tipo === 'cumpleanos') return '±' + (c.dias_antes ?? 15) + '/' + (c.dias_despues ?? 15) + ' días del cumpleaños';
 		if(c.tipo === 'bienvenida') return 'Ilimitado';
+		if(c.tipo === 'fidelidad') return 'Compra #' + (Number(c.min_compras) || 0);
 		if(c.inicio && c.fin) return fechaLatam(c.inicio) + ' - ' + fechaLatam(c.fin);
 		if(c.inicio) return 'Desde ' + fechaLatam(c.inicio);
 		if(c.fin) return 'Hasta ' + fechaLatam(c.fin);
@@ -1040,11 +1050,13 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		let fechas = document.getElementById('grupoFechasCupon');
 		let cumple = document.getElementById('grupoCumpleCupon');
 		let asig = document.getElementById('grupoAsignadoCupon');
+		let fidel = document.getElementById('grupoFidelidadCupon');
 		if(!tipoSel || !fechas || !cumple || !asig) return;
 		let tipo = tipoSel.value;
 		fechas.classList.add('d-none');
 		cumple.classList.add('d-none');
 		asig.classList.add('d-none');
+		if(fidel) fidel.classList.add('d-none');
 		let inicioReq = false, finReq = false;
 		if(tipo === 'evento'){
 			fechas.classList.remove('d-none');
@@ -1055,9 +1067,13 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		} else if(tipo === 'asignado'){
 			fechas.classList.remove('d-none');
 			asig.classList.remove('d-none');
+		} else if(tipo === 'fidelidad'){
+			if(fidel) fidel.classList.remove('d-none');
 		}
 		document.getElementById('inicioCupon').required = inicioReq;
 		document.getElementById('finCupon').required = finReq;
+		let minInput = document.getElementById('minComprasCupon');
+		if(minInput) minInput.required = (tipo === 'fidelidad');
 	}
 	async function guardarCupon(e){
 		e.preventDefault();
@@ -1076,6 +1092,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			fin: null,
 			dias_antes: document.getElementById('diasAntesCupon').value,
 			dias_despues: document.getElementById('diasDespuesCupon').value,
+			min_compras: 0,
 			correo: '',
 			dni: ''
 		};
@@ -1092,6 +1109,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			}
 			cupon.correo = document.getElementById('correoAsignadoCupon').value.trim();
 			cupon.dni = document.getElementById('dniAsignadoCupon').value.trim();
+		} else if(tipo === 'fidelidad'){
+			let minCompras = parseInt(document.getElementById('minComprasCupon').value, 10);
+			if(!minCompras || minCompras < 1){ alert('Ingresa el mínimo de compras para el cupón de fidelidad.'); return false; }
+			cupon.min_compras = minCompras;
 		}
 		if(editandoCuponId) cupon.id = editandoCuponId;
 		try {
@@ -1125,10 +1146,11 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		tdSel.value = c.tipo_descuento || 'porcentaje';
 		tdSel.dispatchEvent(new Event('change'));
 		document.getElementById('valorCupon').value = c.valor_descuento ?? '';
-		document.getElementById('inicioCupon').value = c.tipo === 'bienvenida' ? '' : (c.inicio || '');
-		document.getElementById('finCupon').value = c.tipo === 'bienvenida' ? '' : (c.fin || '');
+		document.getElementById('inicioCupon').value = (c.tipo === 'bienvenida' || c.tipo === 'fidelidad') ? '' : (c.inicio || '');
+		document.getElementById('finCupon').value = (c.tipo === 'bienvenida' || c.tipo === 'fidelidad') ? '' : (c.fin || '');
 		document.getElementById('diasAntesCupon').value = c.dias_antes ?? 15;
 		document.getElementById('diasDespuesCupon').value = c.dias_despues ?? 15;
+		document.getElementById('minComprasCupon').value = c.min_compras ?? '';
 		document.getElementById('correoAsignadoCupon').value = '';
 		document.getElementById('dniAsignadoCupon').value = '';
 		document.getElementById('cuponForm').classList.remove('was-validated');

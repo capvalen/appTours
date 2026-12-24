@@ -1,4 +1,5 @@
 
+
 --2.310
 -- Agrega alcances "Viajes de promoción" y "Half day" al ENUM de promociones.
 ALTER TABLE `promociones`
