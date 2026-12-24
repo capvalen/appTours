@@ -516,10 +516,12 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 							<p class="mb-1 text-capitalize">{{index+1}}. {{descuento.nombre_descuento}}</p>
 							<button class="btn btn-danger btn-sm" @click.stop="eliminarDescuento(index)"><i class="icofont-ui-delete"></i></button>
 						</div>
-						<p>Por <strong>{{descuento.tipo_descuento=='monto' ? 'S/' : ''}} {{descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '%' : ''}}</strong> </p>
+						<p v-if="esDescuentoUmbral(descuento.tipo_descuento)">S/ <strong>{{parsearUmbral(descuento.valor_descuento)[0]}}</strong> se descuenta: <strong>{{descuento.tipo_descuento=='umbral_porcentaje' ? parsearUmbral(descuento.valor_descuento)[1]+'%' : 'S/ '+parsearUmbral(descuento.valor_descuento)[1]}}</strong></p>
+						<p v-else>Por <strong>{{descuento.tipo_descuento=='monto' ? 'S/' : ''}} {{descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '%' : ''}}</strong> </p>
 						<small>Desde {{fechaLatam(descuento.fecha_inicio)}}</small>
 						<small>- Hasta {{fechaLatam(descuento.fecha_fin)}}</small>
-						<span v-if="estadoDescuento(descuento.fecha_inicio, descuento.fecha_fin)" class="badge bg-success ms-2">Activo</span>
+						<span v-if="estadoDescuento(descuento.fecha_inicio, descuento.fecha_fin) === 'activo'" class="badge bg-success ms-2">Activo</span>
+						<span v-else-if="estadoDescuento(descuento.fecha_inicio, descuento.fecha_fin) === 'por_aplicar'" class="badge bg-warning text-dark ms-2">Por aplicar</span>
 						<span v-else class="badge bg-secondary ms-2">Vencido</span>
 					</div>
 				<p v-if="todosDescuentos?.length==0"><i class="icofont-brush"></i> No hay descuentos</p>
@@ -943,8 +945,22 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				const hoy = moment().startOf('day');
 				const inicio = moment(fechaInicio, 'YYYY-MM-DD').startOf('day');
 				const fin = moment(fechaFin, 'YYYY-MM-DD').endOf('day');
-				if(!inicio.isValid() || !fin.isValid()) return false;
-				return hoy.isBetween(inicio, fin, undefined, '[]');
+				if(!inicio.isValid() || !fin.isValid()) return 'vencido';
+				if(hoy.isBefore(inicio)) return 'por_aplicar';
+				if(hoy.isAfter(fin)) return 'vencido';
+				return 'activo';
+			},
+			esDescuentoUmbral(tipo){
+				tipo = (tipo || '').toString().trim().toLowerCase();
+				return tipo === 'umbral_monto' || tipo === 'umbral_porcentaje';
+			},
+			parsearUmbral(valor){
+				try {
+					let partes = JSON.parse(valor);
+					return Array.isArray(partes) ? partes : [];
+				} catch (error) {
+					return [];
+				}
 			},
 			horaLatam(hora){
 				return( moment(hora, 'HH:mm').format('h:mm a') )
