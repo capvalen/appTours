@@ -507,7 +507,22 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					<p class="mb-0"><small>{{descuentoAplicado.nombre_descuento}} — <strong>{{descuentoAplicado.tipo_descuento=='monto' ? 'S/ ' : ''}}{{descuentoAplicado.valor_descuento}}{{descuentoAplicado.tipo_descuento=='porcentaje' ? ' %' : ''}}</strong> ({{fechaLatam(descuentoAplicado.fecha_inicio)}} - {{fechaLatam(descuentoAplicado.fecha_fin)}})</small></p>
 				</div>
 				<p v-else class="text-muted mt-2 mb-0"><small>Sin descuento aplicado</small></p>
-				<div class="w-100 my-4"><button class="btn btn-outline-secondary" id="btnNuevoDescuento">Nuevo descuento</button></div>
+				<div class="w-100 my-4">
+					<button class="btn btn-outline-secondary w-100" id="btnNuevoDescuento">Nuevo descuento</button>
+					<button class="btn btn-outline-primary w-100 mt-2" id="btnAgregarDiaDescuento" @click="abrirModalDiaDescuento()"><i class="icofont-calendar"></i> Agregar Día de descuento</button>
+				</div>
+
+				<div class="mb-4" v-if="promocionesDia.length">
+					<div class="list-group">
+						<div class="list-group-item" v-for="(promo, index) in promocionesDia" :key="index">
+							<div class="d-flex w-100 justify-content-between align-items-start">
+								<p class="mb-1"><i class="icofont-sale-discount"></i> Promociones válidas para el día: <strong>{{ textoDiasPromocion(promo.dias) }}</strong></p>
+								<button type="button" class="btn btn-danger btn-sm" @click="eliminarPromocionDia(index)"><i class="icofont-ui-delete"></i></button>
+							</div>
+							<p class="mb-0"><small>{{ descripcionPromocionDia(promo) }}</small></p>
+						</div>
+					</div>
+				</div>
 
 				<p class="mb-2">Listado de descuentos individuales </p>
 				<div class="list-group">
@@ -560,7 +575,70 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 						</div>
 						<div class="modal-footer">
 							<button type="button" class="btn btn-outline-primary" @click="crearDescuento"><i class="icofont-save"></i> Crear descuento</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="modal fade" id="modalDiaDescuento" data-bs-backdrop="static" tabindex="-1">
+			<div class="modal-dialog">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title">Día de descuento</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div v-if="erroresPromocionDia" class="alert alert-danger alert-dismissible fade show" role="alert">
+							<i class="icofont-close-circled"></i> {{erroresPromocionDia}}
+							<button type="button" class="btn-close" @click="erroresPromocionDia = ''"></button>
 						</div>
+						<div class="mb-3">
+							<label class="form-label"><i class="icofont-calendar me-1"></i>Días</label>
+							<div class="d-flex flex-wrap gap-3">
+								<div class="form-check" v-for="dia in diasSemana" :key="dia">
+									<input class="form-check-input" type="checkbox" :id="'chkDiaPromo_' + dia" :value="dia" v-model="nuevaPromocionDia.dias">
+									<label class="form-check-label" :for="'chkDiaPromo_' + dia">{{dia}}</label>
+								</div>
+							</div>
+						</div>
+						<div class="mb-3">
+							<label for="tipoDiaDescuento" class="form-label"><i class="bi bi-list-check me-1"></i>Tipo de Descuento</label>
+							<select class="form-select" id="tipoDiaDescuento" v-model="nuevaPromocionDia.tipo">
+								<option value="" disabled>Selecciona el tipo...</option>
+								<option value="combo">Promoción</option>
+								<option value="porcentaje">Porcentaje (%)</option>
+								<option value="monto">Monto Fijo (S/)</option>
+								<option value="umbral_monto">Umbral de compra - Monto fijo (S/)</option>
+								<option value="umbral_porcentaje">Umbral de compra - Porcentaje (%)</option>
+							</select>
+						</div>
+						<div class="mb-3" v-if="!esUmbralPromocionDia">
+							<label for="valorDiaDescuento" class="form-label"><i class="bi bi-cash-coin me-1"></i>Valor del Descuento</label>
+							<div class="input-group">
+								<input :type="nuevaPromocionDia.tipo == 'combo' ? 'text' : 'number'" class="form-control" id="valorDiaDescuento"
+									:placeholder="nuevaPromocionDia.tipo == 'combo' ? '2x1' : '0.00'"
+									:min="nuevaPromocionDia.tipo == 'combo' ? undefined : 0"
+									:step="nuevaPromocionDia.tipo == 'combo' ? undefined : '0.01'"
+									v-model="nuevaPromocionDia.valor">
+								<span class="input-group-text" v-if="nuevaPromocionDia.tipo != 'combo'">{{simboloPromocionDia}}</span>
+							</div>
+						</div>
+						<div class="mb-3" v-if="esUmbralPromocionDia">
+							<label for="umbralMinimoDia" class="form-label"><i class="bi bi-cart-check me-1"></i>Monto mínimo de compra</label>
+							<div class="input-group mb-3">
+								<span class="input-group-text">S/</span>
+								<input type="number" class="form-control" id="umbralMinimoDia" placeholder="1000" min="0" step="0.01" v-model="nuevaPromocionDia.umbralMinimo">
+							</div>
+							<label for="umbralDescuentoDia" class="form-label"><i class="bi bi-tags me-1"></i>Descuento aplicado</label>
+							<div class="input-group">
+								<input type="number" class="form-control" id="umbralDescuentoDia" placeholder="100" min="0" step="0.01" v-model="nuevaPromocionDia.umbralDescuento">
+								<span class="input-group-text">{{simboloUmbralPromocionDia}}</span>
+							</div>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+						<button type="button" class="btn btn-outline-primary" @click="agregarPromocionDia()"><i class="icofont-save"></i> Agregar</button>
 					</div>
 				</div>
 			</div>
@@ -632,6 +710,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			departamentos:['Amazonas', 'Ancash', 'Apurimac', 'Arequipa', 'Ayacucho', 'Cajamarca', 'Cusco', 'Callao', 'Huancavelica','Huánuco', 'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Lima', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Piura', 'Puno','San Martín', 'Tacna', 'Tumbes', 'Ucayali' ],
 			activarEditar:false, categorias2:[], actividades2:[], queIndice:-1, idDepartamento:-1,
 			dias: [{'id':0,'day':'Domingo'},{'id':1,'day':'Lunes'},{'id':2,'day':'Martes'},{'id':3,'day':'Miércoles'},{'id':4,'day':'Jueves'},{'id':5,'day':'Viernes'},{'id':6,'day':'Sábado'}],
+			diasSemana: ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],
+			promocionesDia: [],
+			nuevaPromocionDia: { dias: [], tipo: '', valor: '', umbralMinimo: '', umbralDescuento: '' },
+			erroresPromocionDia: '',
 			nuevoDescuento:{ id_tour: -1, promocion_id:-1, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' },
 			erroresDescuento: '', listaDescuentos:[], listadoCiudades:[], ciudadSeleccionada:null, descuentoAplicado: null
 		}},
@@ -1209,6 +1291,66 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					this.erroresDescuento = 'No se pudo asignar el descuento';
 				});
 			},
+			abrirModalDiaDescuento(){
+				this.erroresPromocionDia = '';
+				this.nuevaPromocionDia = { dias: [], tipo: '', valor: '', umbralMinimo: '', umbralDescuento: '' };
+				bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDiaDescuento')).show();
+			},
+			agregarPromocionDia(){
+				this.erroresPromocionDia = '';
+				let promo = this.nuevaPromocionDia;
+				if(!promo.dias || promo.dias.length === 0){
+					this.erroresPromocionDia = 'Selecciona al menos un día';
+					return;
+				}
+				if(!promo.tipo){
+					this.erroresPromocionDia = 'Selecciona un tipo de descuento';
+					return;
+				}
+				let esUmbral = this.esUmbralPromocionDia;
+				if(esUmbral){
+					if(!promo.umbralMinimo || parseFloat(promo.umbralMinimo) <= 0){
+						this.erroresPromocionDia = 'Ingresa el monto mínimo de compra';
+						return;
+					}
+					if(!promo.umbralDescuento || parseFloat(promo.umbralDescuento) <= 0){
+						this.erroresPromocionDia = 'Ingresa el valor del descuento';
+						return;
+					}
+				} else if(promo.tipo === 'combo'){
+					if(!/^\d+x\d+$/i.test(String(promo.valor || '').trim())){
+						this.erroresPromocionDia = 'El valor del descuento combo debe tener el formato: (2x1, 3x2)';
+						return;
+					}
+				} else if(!promo.valor || parseFloat(promo.valor) <= 0){
+					this.erroresPromocionDia = 'Ingresa un valor de descuento mayor a 0';
+					return;
+				}
+				this.promocionesDia.push({
+					dias: this.diasSemana.filter(dia => promo.dias.includes(dia)),
+					tipo: promo.tipo,
+					valor: promo.tipo === 'combo' ? String(promo.valor).trim() : String(promo.valor),
+					umbralMinimo: esUmbral ? String(promo.umbralMinimo) : '',
+					umbralDescuento: esUmbral ? String(promo.umbralDescuento) : ''
+				});
+				bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDiaDescuento')).hide();
+			},
+			eliminarPromocionDia(indice){
+				this.promocionesDia.splice(indice, 1);
+			},
+			textoDiasPromocion(dias){
+				if(!dias || dias.length === 0) return '';
+				if(dias.length === 1) return dias[0];
+				return dias.slice(0, -1).join(', ') + ' y ' + dias[dias.length - 1];
+			},
+			descripcionPromocionDia(promo){
+				if(promo.tipo === 'combo') return 'Promoción ' + promo.valor;
+				if(promo.tipo === 'porcentaje') return 'Porcentaje ' + promo.valor + '%';
+				if(promo.tipo === 'monto') return 'Monto fijo S/ ' + promo.valor;
+				if(promo.tipo === 'umbral_monto') return 'Mín. S/ ' + promo.umbralMinimo + ' → S/ ' + promo.umbralDescuento;
+				if(promo.tipo === 'umbral_porcentaje') return 'Mín. S/ ' + promo.umbralMinimo + ' → ' + promo.umbralDescuento + '%';
+				return '';
+			},
 			cargarDescuentosTour(){
 				// Usa funcionesDescuento.php en el servidor (Descuentos.php -> descuentosTour):
 				// descuento vigente del tour (individual o por alcance) y sus descuentos individuales
@@ -1227,6 +1369,15 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			}
 		},
 		computed: {
+			esUmbralPromocionDia() {
+				return this.nuevaPromocionDia.tipo === 'umbral_monto' || this.nuevaPromocionDia.tipo === 'umbral_porcentaje';
+			},
+			simboloPromocionDia() {
+				return this.nuevaPromocionDia.tipo === 'porcentaje' ? '%' : 'S/';
+			},
+			simboloUmbralPromocionDia() {
+				return this.nuevaPromocionDia.tipo === 'umbral_porcentaje' ? '%' : 'S/';
+			},
 			todosDescuentos() {
 				let item = this.todosTours.find( tour => tour.id === this.idGlobal );
 				return item?.descuentos || [];
