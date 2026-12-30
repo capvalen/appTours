@@ -1078,7 +1078,13 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 	async function guardarCupon(e){
 		e.preventDefault();
 		let form = document.getElementById('cuponForm');
-		if(!form.checkValidity()){ form.classList.add('was-validated'); return false; }
+		if(!form.checkValidity()){
+			let invalido = form.querySelector(':invalid');
+			let etiqueta = (invalido && invalido.id) ? form.querySelector('label[for="' + invalido.id + '"]') : null;
+			let campo = etiqueta ? etiqueta.textContent.trim() : '';
+			alert(campo ? 'Revisa el campo: ' + campo : 'Revisa los campos obligatorios del cupón.');
+			return false;
+		}
 		let tipo = document.getElementById('tipoCupon').value;
 		let inicio = document.getElementById('inicioCupon').value || '';
 		let fin = document.getElementById('finCupon').value || '';
@@ -1150,7 +1156,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 		document.getElementById('finCupon').value = (c.tipo === 'bienvenida' || c.tipo === 'fidelidad') ? '' : (c.fin || '');
 		document.getElementById('diasAntesCupon').value = c.dias_antes ?? 15;
 		document.getElementById('diasDespuesCupon').value = c.dias_despues ?? 15;
-		document.getElementById('minComprasCupon').value = c.min_compras ?? '';
+		document.getElementById('minComprasCupon').value = (c.tipo === 'fidelidad' && Number(c.min_compras) >= 1) ? c.min_compras : '';
 		document.getElementById('correoAsignadoCupon').value = '';
 		document.getElementById('dniAsignadoCupon').value = '';
 		document.getElementById('cuponForm').classList.remove('was-validated');

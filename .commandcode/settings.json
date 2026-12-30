@@ -6,7 +6,8 @@
       "Shell(openssl:*)",
       "Shell(curl -fsSI --max-time 15 https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css)",
       "Shell(curl -fsSI --max-time 15 https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js)",
-      "Shell(php -l transporte-turistico.php 2>&1)"
+      "Shell(php -l transporte-turistico.php 2>&1)",
+      "Shell(git:*)"
     ],
     "deny": [],
     "defaultMode": "default"
