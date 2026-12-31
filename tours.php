@@ -504,7 +504,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				<h5><i class="icofont-bus"></i> {{tourActivo.nombre}}</h5>
 				<div class="alert alert-success py-2 mt-2" v-if="descuentoAplicado">
 					<p class="mb-0"><i class="icofont-sale-discount"></i> Descuento aplicado a nivel <strong class="text-capitalize">{{descuentoAplicado.alcance || 'individual'}}</strong></p>
-					<p class="mb-0"><small>{{descuentoAplicado.nombre_descuento}} — <strong>{{descuentoAplicado.tipo_descuento=='monto' ? 'S/ ' : ''}}{{descuentoAplicado.valor_descuento}}{{descuentoAplicado.tipo_descuento=='porcentaje' ? ' %' : ''}}</strong> ({{fechaLatam(descuentoAplicado.fecha_inicio)}} - {{fechaLatam(descuentoAplicado.fecha_fin)}})</small></p>
+					<p class="mb-0"><small>{{descuentoAplicado.nombre_descuento}} — <strong>{{descuentoAplicado.tipo_descuento=='monto' ? 'S/ ' : ''}}{{descuentoAplicado.valor_descuento}}{{descuentoAplicado.tipo_descuento=='porcentaje' ? ' %' : ''}}</strong>
+						<span v-if="descuentoAplicado.dias">({{textoDiasPromocion(descuentoAplicado.dias)}})</span>
+						<span v-else>({{fechaLatam(descuentoAplicado.fecha_inicio)}} - {{fechaLatam(descuentoAplicado.fecha_fin)}})</span>
+					</small></p>
 				</div>
 				<p v-else class="text-muted mt-2 mb-0"><small>Sin descuento aplicado</small></p>
 				<div class="w-100 my-4">
@@ -514,10 +517,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 
 				<div class="mb-4" v-if="promocionesDia.length">
 					<div class="list-group">
-						<div class="list-group-item" v-for="(promo, index) in promocionesDia" :key="index">
+						<div class="list-group-item" v-for="(promo, index) in promocionesDia" :key="promo.id || index">
 							<div class="d-flex w-100 justify-content-between align-items-start">
-								<p class="mb-1"><i class="icofont-sale-discount"></i> Promociones válidas para el día: <strong>{{ textoDiasPromocion(promo.dias) }}</strong></p>
-								<button type="button" class="btn btn-danger btn-sm" @click="eliminarPromocionDia(index)"><i class="icofont-ui-delete"></i></button>
+								<p class="mb-1"><i class="icofont-calendar"></i> Descuento por días: <strong>{{ textoDiasPromocion(promo.dias) }}</strong></p>
+								<button type="button" class="btn btn-danger btn-sm" @click="eliminarDescuento(promo.id)"><i class="icofont-ui-delete"></i></button>
 							</div>
 							<p class="mb-0"><small>{{ descripcionPromocionDia(promo) }}</small></p>
 						</div>
@@ -526,10 +529,10 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 
 				<p class="mb-2">Listado de descuentos individuales </p>
 				<div class="list-group">
-					<div href="#" class="list-group-item list-group-item-action " aria-current="true" v-for="(descuento, index) in todosDescuentos" :key="descuento.id || index">
+					<div href="#" class="list-group-item list-group-item-action " aria-current="true" v-for="(descuento, index) in descuentosIndividuales" :key="descuento.id || index">
 						<div class="d-flex w-100 justify-content-between">
 							<p class="mb-1 text-capitalize">{{index+1}}. {{descuento.nombre_descuento}}</p>
-							<button class="btn btn-danger btn-sm" @click.stop="eliminarDescuento(index)"><i class="icofont-ui-delete"></i></button>
+							<button class="btn btn-danger btn-sm" @click.stop="eliminarDescuento(descuento.id)"><i class="icofont-ui-delete"></i></button>
 						</div>
 						<p v-if="esDescuentoUmbral(descuento.tipo_descuento)">S/ <strong>{{parsearUmbral(descuento.valor_descuento)[0]}}</strong> se descuenta: <strong>{{descuento.tipo_descuento=='umbral_porcentaje' ? parsearUmbral(descuento.valor_descuento)[1]+'%' : 'S/ '+parsearUmbral(descuento.valor_descuento)[1]}}</strong></p>
 						<p v-else>Por <strong>{{descuento.tipo_descuento=='monto' ? 'S/' : ''}} {{descuento.valor_descuento}}{{descuento.tipo_descuento=='porcentaje' ? '%' : ''}}</strong> </p>
@@ -539,7 +542,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 						<span v-else-if="estadoDescuento(descuento.fecha_inicio, descuento.fecha_fin) === 'por_aplicar'" class="badge bg-warning text-dark ms-2">Por aplicar</span>
 						<span v-else class="badge bg-secondary ms-2">Vencido</span>
 					</div>
-				<p v-if="todosDescuentos?.length==0"><i class="icofont-brush"></i> No hay descuentos</p>
+				<p v-if="descuentosIndividuales?.length==0"><i class="icofont-brush"></i> No hay descuentos</p>
 			</div>
 		</div>
 		</div>
@@ -711,7 +714,6 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			activarEditar:false, categorias2:[], actividades2:[], queIndice:-1, idDepartamento:-1,
 			dias: [{'id':0,'day':'Domingo'},{'id':1,'day':'Lunes'},{'id':2,'day':'Martes'},{'id':3,'day':'Miércoles'},{'id':4,'day':'Jueves'},{'id':5,'day':'Viernes'},{'id':6,'day':'Sábado'}],
 			diasSemana: ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],
-			promocionesDia: [],
 			nuevaPromocionDia: { dias: [], tipo: '', valor: '', umbralMinimo: '', umbralDescuento: '' },
 			erroresPromocionDia: '',
 			nuevoDescuento:{ id_tour: -1, promocion_id:-1, nombre_descuento:'', tipo_descuento:'monto', valor_descuento:0, fecha_inicio:'', fecha_fin:'' },
@@ -1232,8 +1234,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					this.nuevoDescuento = { titulo:'', descripcion:'', descuento:'' };
 				}
 			},
-			eliminarDescuento(indice){
-				let idDescuento = this.todosDescuentos[indice].id;
+			eliminarDescuento(idDescuento){
 				if(confirm('¿Desea eliminar el descuento?')){
 					axios.post(this.servidor + 'Descuentos.php', {
 						pedir:'borrar',
@@ -1241,10 +1242,9 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					})
 					.then( respuesta =>{
 						if(respuesta.data =='ok'){
-							let index = this.todosTours.findIndex( tour => tour.id === this.idGlobal );
-							this.todosTours[index].descuentos.splice(indice, 1);
+							this.cargarDescuentosTour();
 						}
-						})
+					})
 					.catch( error =>{ console.log( error ) });
 				}
 			},
@@ -1296,7 +1296,7 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 				this.nuevaPromocionDia = { dias: [], tipo: '', valor: '', umbralMinimo: '', umbralDescuento: '' };
 				bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDiaDescuento')).show();
 			},
-			agregarPromocionDia(){
+			async agregarPromocionDia(){
 				this.erroresPromocionDia = '';
 				let promo = this.nuevaPromocionDia;
 				if(!promo.dias || promo.dias.length === 0){
@@ -1326,29 +1326,70 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 					this.erroresPromocionDia = 'Ingresa un valor de descuento mayor a 0';
 					return;
 				}
-				this.promocionesDia.push({
-					dias: this.diasSemana.filter(dia => promo.dias.includes(dia)),
-					tipo: promo.tipo,
-					valor: promo.tipo === 'combo' ? String(promo.valor).trim() : String(promo.valor),
-					umbralMinimo: esUmbral ? String(promo.umbralMinimo) : '',
-					umbralDescuento: esUmbral ? String(promo.umbralDescuento) : ''
-				});
-				bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDiaDescuento')).hide();
+
+				let diasSeleccionados = this.diasSemana.filter(dia => promo.dias.includes(dia));
+				let diasIso = diasSeleccionados.map(dia => this.diasSemana.indexOf(dia) + 1);
+				let valorDescuento = esUmbral
+					? JSON.stringify([parseFloat(promo.umbralMinimo), parseFloat(promo.umbralDescuento)])
+					: String(promo.valor).trim();
+				let descuento = {
+					id_tour: this.idGlobal,
+					promocion_id: null,
+					nombre_descuento: 'Descuento por días: ' + this.textoDiasPromocion(diasIso),
+					tipo_descuento: promo.tipo,
+					valor_descuento: valorDescuento,
+					fecha_inicio: null,
+					fecha_fin: null,
+					dias: JSON.stringify(diasIso)
+				};
+				try {
+					let resp = await axios.post(this.servidor + 'Descuentos.php', {
+						pedir: 'crear',
+						descuento: descuento
+					});
+					if(resp.data && resp.data.status === 'ok'){
+						bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDiaDescuento')).hide();
+						this.cargarDescuentosTour();
+					}else{
+						this.erroresPromocionDia = 'No se pudo guardar el descuento por días';
+					}
+				} catch(error) {
+					console.log(error);
+					this.erroresPromocionDia = 'No se pudo guardar el descuento por días';
+				}
 			},
-			eliminarPromocionDia(indice){
-				this.promocionesDia.splice(indice, 1);
+			esDescuentoPorDia(descuento){
+				let dias = descuento?.dias;
+				if(dias === null || dias === undefined) return false;
+				let texto = String(dias).trim();
+				return texto !== '' && texto !== 'null' && texto !== '[]';
 			},
 			textoDiasPromocion(dias){
-				if(!dias || dias.length === 0) return '';
-				if(dias.length === 1) return dias[0];
-				return dias.slice(0, -1).join(', ') + ' y ' + dias[dias.length - 1];
+				let lista = dias;
+				if(typeof lista === 'string'){
+					try { lista = JSON.parse(lista); } catch (error) { lista = String(lista).split(','); }
+				}
+				if(!Array.isArray(lista)) lista = [lista];
+				let etiquetas = lista
+					.map(dia => parseInt(dia, 10))
+					.filter(dia => dia >= 1 && dia <= 7)
+					.map(dia => this.diasSemana[dia - 1]);
+				if(etiquetas.length === 0) return '';
+				if(etiquetas.length === 1) return etiquetas[0];
+				return etiquetas.slice(0, -1).join(', ') + ' y ' + etiquetas[etiquetas.length - 1];
 			},
 			descripcionPromocionDia(promo){
-				if(promo.tipo === 'combo') return 'Promoción ' + promo.valor;
-				if(promo.tipo === 'porcentaje') return 'Porcentaje ' + promo.valor + '%';
-				if(promo.tipo === 'monto') return 'Monto fijo S/ ' + promo.valor;
-				if(promo.tipo === 'umbral_monto') return 'Mín. S/ ' + promo.umbralMinimo + ' → S/ ' + promo.umbralDescuento;
-				if(promo.tipo === 'umbral_porcentaje') return 'Mín. S/ ' + promo.umbralMinimo + ' → ' + promo.umbralDescuento + '%';
+				let tipo = promo.tipo_descuento || promo.tipo;
+				let valor = promo.valor_descuento !== undefined ? promo.valor_descuento : promo.valor;
+				if(tipo === 'combo') return 'Promoción ' + valor;
+				if(tipo === 'porcentaje') return 'Porcentaje ' + valor + '%';
+				if(tipo === 'monto') return 'Monto fijo S/ ' + valor;
+				if(tipo === 'umbral_monto' || tipo === 'umbral_porcentaje'){
+					let partes = this.parsearUmbral(valor);
+					return tipo === 'umbral_porcentaje'
+						? 'Mín. S/ ' + (partes[0] ?? '') + ' → ' + (partes[1] ?? '') + '%'
+						: 'Mín. S/ ' + (partes[0] ?? '') + ' → S/ ' + (partes[1] ?? '');
+				}
 				return '';
 			},
 			cargarDescuentosTour(){
@@ -1381,6 +1422,12 @@ if(!isset($_COOKIE['ckUsuario'])){ header("Location: index.html");die(); }
 			todosDescuentos() {
 				let item = this.todosTours.find( tour => tour.id === this.idGlobal );
 				return item?.descuentos || [];
+			},
+			promocionesDia() {
+				return this.todosDescuentos.filter(descuento => this.esDescuentoPorDia(descuento));
+			},
+			descuentosIndividuales() {
+				return this.todosDescuentos.filter(descuento => !this.esDescuentoPorDia(descuento));
 			},
 			subTransportes() {
 				return this.transportes.filter(t => t.idTransporte == this.tour.transporte);

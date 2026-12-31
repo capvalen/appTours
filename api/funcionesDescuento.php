@@ -5,9 +5,15 @@
 
 /* Descuento individual activo y vigente para un tour (incluye imagen de la promoción). */
 function descuentoIndividualTour($db, $idTour){
-	$stmt = $db->prepare("SELECT d.*, p.imagen FROM descuentos d
-		inner join promociones p on p.id = d.promocion_id
-		WHERE id_tour = ? AND d.activo = 1 AND p.visible = 1 AND CURDATE() BETWEEN fecha_inicio AND fecha_fin LIMIT 1;");
+	$stmt = $db->prepare("SELECT d.*, p.imagen FROM `descuentos` d
+		LEFT JOIN `promociones` p ON p.id = d.promocion_id
+		WHERE d.id_tour = ? AND d.activo = 1
+		AND (d.promocion_id IS NULL OR p.visible = 1)
+		AND (
+			(d.dias IS NOT NULL AND d.dias <> '')
+			OR (d.fecha_inicio IS NOT NULL AND d.fecha_fin IS NOT NULL AND CURDATE() BETWEEN d.fecha_inicio AND d.fecha_fin)
+		)
+		ORDER BY d.id DESC LIMIT 1;");
 	$stmt->execute([$idTour]);
 	return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }
@@ -58,6 +64,7 @@ function descuentoPorAlcanceTour($db, $tour, $promos = null){
 				'fecha_inicio' => $promo['inicio'],
 				'fecha_fin' => $promo['fin'],
 				'imagen' => $promo['imagen'] ?? null,
+				'dias' => null,
 			];
 		}
 	}
@@ -74,7 +81,11 @@ function obtenerDescuentoTour($db, $tour, $promos = null){
 
 /* Lista de descuentos individuales registrados para un tour (sin filtro de vigencia). */
 function listarDescuentosTour($db, $idTour){
-	$stmt = $db->prepare("SELECT d.* FROM `descuentos` d inner join `promociones` p on p.id = d.promocion_id AND p.visible = 1 WHERE d.id_tour = :idTour and d.activo = 1 order by d.fecha_inicio desc;");
+	$stmt = $db->prepare("SELECT d.* FROM `descuentos` d
+		LEFT JOIN `promociones` p ON p.id = d.promocion_id
+		WHERE d.id_tour = :idTour AND d.activo = 1
+		AND (d.promocion_id IS NULL OR p.visible = 1)
+		ORDER BY d.fecha_inicio DESC, d.id DESC;");
 	$stmt->execute([':idTour' => $idTour]);
 	$descuentos = [];
 	while ($desc = $stmt->fetch(PDO::FETCH_ASSOC)) {

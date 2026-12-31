@@ -64,3 +64,13 @@ ALTER TABLE `pedidos`
 ALTER TABLE `cupones`
   MODIFY COLUMN `tipo` ENUM('cumpleanos','evento','asignado','bienvenida','fidelidad') NOT NULL DEFAULT 'evento',
   ADD COLUMN `min_compras` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `dias_despues`;
+
+
+--versión 3.313
+ALTER TABLE `descuentos`
+ADD COLUMN `dias` VARCHAR(20) DEFAULT NULL
+COMMENT 'JSON ISO: 1=Lunes..7=Domingo; NULL=todos los días'
+AFTER `fecha_fin`;
+
+ALTER TABLE `descuentos`
+MODIFY COLUMN `promocion_id` INT DEFAULT NULL;

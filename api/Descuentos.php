@@ -64,16 +64,18 @@ function borrar($db){
 }
 
 function listar($db){
-	$id_tour = $_POST['id_tour'];
-	$sql = "SELECT d.* FROM `descuentos` d INNER JOIN `promociones` p ON p.id = d.promocion_id AND p.visible = 1 WHERE d.`id_tour` = '{$id_tour}' and curdate() between d.fecha_inicio and d.fecha_fin AND d.`activo` = 1;";
-	$result = $db->query($sql);
-
-	if($result){
-		$descuentos = array();
-		while($row = $result->fetch_assoc()){
-			$descuentos[] = $row;
-		}
-		echo json_encode($descuentos);
+	$id_tour = (int)($_POST['id_tour'] ?? 0);
+	$sql = "SELECT d.* FROM `descuentos` d
+		LEFT JOIN `promociones` p ON p.id = d.promocion_id
+		WHERE d.`id_tour` = ? AND d.`activo` = 1
+		AND (d.`promocion_id` IS NULL OR p.`visible` = 1)
+		AND (
+			(d.`dias` IS NOT NULL AND d.`dias` <> '')
+			OR (d.`fecha_inicio` IS NOT NULL AND d.`fecha_fin` IS NOT NULL AND CURDATE() BETWEEN d.`fecha_inicio` AND d.`fecha_fin`)
+		);";
+	$stmt = $db->prepare($sql);
+	if($stmt->execute([$id_tour])){
+		echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
 	}else{
 		echo json_encode(['error' => 'No se pudo listar los descuentos']);
 	}
@@ -98,18 +100,34 @@ function crearPromocion($db){
 }
 
 function crear($db){
-	$id_tour = $_POST['descuento']['id_tour'];
-	$promocion_id = $_POST['descuento']['promocion_id'];
-	$nombre_descuento = $_POST['descuento']['nombre_descuento'];
-	$tipo_descuento = $_POST['descuento']['tipo_descuento'];
-	$valor_descuento = $_POST['descuento']['valor_descuento'];
-	$fecha_inicio = $_POST['descuento']['fecha_inicio'];
-	$fecha_fin = $_POST['descuento']['fecha_fin'];
+	$descuento = $_POST['descuento'] ?? [];
+	$id_tour = (int)($descuento['id_tour'] ?? 0);
+	$promocion_id = (isset($descuento['promocion_id']) && $descuento['promocion_id'] !== '' && $descuento['promocion_id'] !== null && (int)$descuento['promocion_id'] > 0)
+		? (int)$descuento['promocion_id'] : null;
+	$nombre_descuento = trim($descuento['nombre_descuento'] ?? '');
+	$tipo_descuento = $descuento['tipo_descuento'] ?? 'monto';
+	$valor_descuento = (string)($descuento['valor_descuento'] ?? '');
+	$fecha_inicio = !empty($descuento['fecha_inicio']) ? $descuento['fecha_inicio'] : null;
+	$fecha_fin = !empty($descuento['fecha_fin']) ? $descuento['fecha_fin'] : null;
+	$dias = null;
+	if(isset($descuento['dias']) && $descuento['dias'] !== '' && $descuento['dias'] !== null){
+		$diasArray = is_array($descuento['dias']) ? $descuento['dias'] : json_decode((string)$descuento['dias'], true);
+		if(is_array($diasArray)){
+			$diasArray = array_values(array_unique(array_filter(array_map('intval', $diasArray), function($dia){
+				return $dia >= 1 && $dia <= 7;
+			})));
+			$dias = count($diasArray) ? json_encode($diasArray) : null;
+		}
+	}
 
-	$sql="INSERT INTO `descuentos` (`id_tour`, `promocion_id`, `nombre_descuento`, `tipo_descuento`, `valor_descuento`, `fecha_inicio`, `fecha_fin`, `activo`) VALUES ('{$id_tour}', '{$promocion_id}',  '{$nombre_descuento}', '{$tipo_descuento}', '{$valor_descuento}', '{$fecha_inicio}', '{$fecha_fin}', 1);";
-	if($db->query($sql)){
+	$sql = "INSERT INTO `descuentos` (`id_tour`, `promocion_id`, `nombre_descuento`, `tipo_descuento`, `valor_descuento`, `fecha_inicio`, `fecha_fin`, `dias`, `activo`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)";
+	$stmt = $db->prepare($sql);
+	$resp = $stmt->execute([$id_tour, $promocion_id, $nombre_descuento, $tipo_descuento, $valor_descuento, $fecha_inicio, $fecha_fin, $dias]);
+	if($resp){
 		echo json_encode(['status' => 'ok', 'id' => (int)$db->lastInsertId()]);
-	}else{ echo json_encode(['status' => 'error']);}
+	}else{
+		echo json_encode(['status' => 'error']);
+	}
 }
 
 function listarPromociones($db) {

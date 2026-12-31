@@ -523,7 +523,7 @@ else
 
 				</div>
 
-				<div class="row" v-if="tourActivo.descuento">
+				<div class="row" v-if="mostrarAlertaDescuento">
 					<div class="col-10 mx-auto">
 						<div class="alerta-descuento text-center my-2">
 							<img :src="imagenDescuento" alt="img descuento" style="max-height: 60px; width: auto;" >
@@ -753,7 +753,7 @@ else
 
 		$(".next").each(function(i) {$(".next")[i].innerHTML = `<i class="icofont-rounded-right"></i>`}) */
 
-		const app = Vue.createApp({
+		const appVue = Vue.createApp({
 			components:{Card},
 			data() {
 
@@ -845,7 +845,7 @@ else
 					recomendados: [],
 					categorias2: [], actividades2: [], contenidos:[], comentarios:[],
 					transportes: ['Terrestre', 'Aéreo', 'Ninguno'],
-					hospedajes: [], descuentos:[],
+					hospedajes: [], descuentos:[], fechaSeleccionadaDescuento: '',
 					cargando: true
 
 				}
@@ -1227,6 +1227,7 @@ else
 					startDate: new Date(),
 				})
 				.on('changeDate', function(e) {
+					app.fechaSeleccionadaDescuento = moment(e.date).format('DD/MM/YYYY')
 					app.revisarAnticipacion()
 					app.consultarStock()
 				});
@@ -1467,12 +1468,29 @@ else
 				},
 				imagenDescuento() {
 					return this.tourActivo.descuento?.imagen || 'https://grupoeuroandino.com/app/render/images/discount.png';
+				},
+				mostrarAlertaDescuento() {
+					const descuento = this.tourActivo?.descuento;
+					if (!descuento) return false;
+					let dias = descuento.dias;
+					if (dias === null || dias === undefined) return true;
+					if (typeof dias === 'string') {
+						try { dias = JSON.parse(dias); } catch (error) { dias = String(dias).split(','); }
+					}
+					if (!Array.isArray(dias)) return true;
+					dias = dias.map(dia => parseInt(dia, 10)).filter(dia => dia >= 1 && dia <= 7);
+					if (dias.length === 0) return true;
+					if (!this.fechaSeleccionadaDescuento) return false;
+					const fecha = moment(this.fechaSeleccionadaDescuento, 'DD/MM/YYYY', true);
+					if (!fecha.isValid()) return false;
+					return dias.includes(fecha.isoWeekday());
 				}
 
 
 			},
 
-		}).mount('#app')
+		});
+		const app = appVue.mount('#app')
 
 
 	</script>

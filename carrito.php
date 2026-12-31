@@ -491,7 +491,7 @@ else include '/api'; */
 				this.total = espera.total;
 				this.adultoNormal = espera.adultoNormal;
 				this.menorNormal = espera.menorNormal;
-				this.descuento = espera.descuento;
+				this.descuento = (espera.descuento && this.diaDescuentoValido(espera.descuento)) ? espera.descuento : null;
 
 				const queryString = window.location.search;
 				const urlParams = new URLSearchParams(queryString);
@@ -720,6 +720,21 @@ else include '/api'; */
 				const monto = parseFloat(valor);
 				return Number.isFinite(monto) ? monto.toFixed(2) : '0.00';
 			},
+			diaDescuentoValido(descuento) {
+				if (!descuento) return false;
+				let dias = descuento.dias;
+				if (dias === null || dias === undefined) return true;
+				if (typeof dias === 'string') {
+					try { dias = JSON.parse(dias); } catch (error) { dias = String(dias).split(','); }
+				}
+				if (!Array.isArray(dias)) return true;
+				dias = dias.map(dia => parseInt(dia, 10)).filter(dia => dia >= 1 && dia <= 7);
+				if (dias.length === 0) return true;
+				if (!this.empieza) return false;
+				const fecha = moment(this.empieza, ['DD/MM/YYYY', 'YYYY-MM-DD'], true);
+				if (!fecha.isValid()) return false;
+				return dias.includes(fecha.isoWeekday());
+			},
 			// Aplica el descuento vigente a un total en soles. Devuelve el total
 			// final y el monto descontado (para guardar el pedido). El combo
 			// (ej. "2x1") no resta un monto: recalcula el total por grupos de
@@ -797,6 +812,7 @@ else include '/api'; */
 			},
 			descuentoVigente() {
 				if (!this.descuento) return false
+				if (!this.diaDescuentoValido(this.descuento)) return false
 				if (this.descuentoUmbral) return parseFloat(this.total) >= this.descuentoUmbral.minimo
 				return true
 			},
